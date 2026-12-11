@@ -1195,6 +1195,7 @@
             let audioCtx = null;
             let masterGain = null;
             let generatedNodes = [];
+            let melodyNodes = [];
             let melodyTimer = 0;
             let playing = false;
             let muted = false;
@@ -1250,13 +1251,14 @@
                     window.clearInterval(melodyTimer);
                     melodyTimer = 0;
                 }
-                generatedNodes.forEach(node => {
+                generatedNodes.concat(melodyNodes).forEach(node => {
                     try {
                         if (typeof node.stop === 'function') node.stop();
                     } catch (e) { /* already stopped */ }
                     try { node.disconnect(); } catch (e) { /* already disconnected */ }
                 });
                 generatedNodes = [];
+                melodyNodes = [];
             }
 
             function startGenerated() {
@@ -1313,8 +1315,12 @@
                     gain.connect(delay);
                     osc.start(when);
                     osc.stop(when + 0.9);
-                    generatedNodes.push(osc, gain);
-                    if (generatedNodes.length > 120) generatedNodes.splice(8, generatedNodes.length - 40);
+                    melodyNodes.push(osc, gain);
+                    osc.onended = () => {
+                        try { osc.disconnect(); } catch (e) { /* already disconnected */ }
+                        try { gain.disconnect(); } catch (e) { /* already disconnected */ }
+                        melodyNodes = melodyNodes.filter((node) => node !== osc && node !== gain);
+                    };
                 }
 
                 function scheduleNote() {
