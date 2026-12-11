@@ -210,6 +210,131 @@
             max-width: 100%;
         }
         .weather-container .desc { margin-top: 6px; }
+
+        /* Extra weather markup, including a later forecast block, stays scannable. */
+        .weather-now {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+        }
+        .wx-icon {
+            width: clamp(42px, 5vw, 68px);
+            height: clamp(42px, 5vw, 68px);
+            object-fit: contain;
+        }
+        .weather-place,
+        .weather-updated {
+            font-size: clamp(1rem, 1.45vw, 1.22rem);
+            color: var(--ivory-dim);
+        }
+        .weather-meta,
+        .warning-row {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .weather-chip,
+        .warning-badge {
+            border: 1px solid rgba(212, 180, 131, 0.22);
+            background: rgba(243, 238, 228, 0.04);
+            color: var(--ivory-dim);
+            border-radius: 4px;
+            padding: 3px 9px;
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+            line-height: 1.35;
+        }
+        .warning-badge {
+            border-color: rgba(226, 91, 76, 0.45);
+            color: #f0c2b8;
+            font-weight: 700;
+        }
+        .forecast-panel {
+            flex: 0 1 auto;
+            margin-top: clamp(10px, 1.6vh, 16px);
+            padding: clamp(10px, 1.4vh, 16px) clamp(14px, 2vw, 22px);
+            border: 1px solid var(--panel-edge);
+            border-radius: 6px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+            max-height: 26vh;
+            overflow: auto;
+        }
+        .forecast-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .forecast-title {
+            font-size: clamp(0.95rem, 1.4vw, 1.15rem);
+            font-weight: 700;
+            color: var(--brass);
+            letter-spacing: 0.08em;
+        }
+        .forecast-period {
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+            color: var(--muted);
+        }
+        .forecast-desc {
+            font-size: clamp(1.05rem, 1.7vw, 1.32rem);
+            line-height: 1.4;
+            color: var(--ivory);
+        }
+        .forecast-situation,
+        .forecast-outlook,
+        .forecast-extra {
+            margin-top: 6px;
+            font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+            line-height: 1.4;
+            color: var(--ivory-dim);
+        }
+        .ahead-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .ahead-card {
+            border: 1px solid rgba(243, 238, 228, 0.08);
+            border-radius: 4px;
+            padding: 8px 10px;
+            min-width: 0;
+        }
+        .ahead-day {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            color: var(--ivory);
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+            font-weight: 600;
+        }
+        .ahead-day img { width: 28px; height: 28px; object-fit: contain; }
+        .ahead-temp {
+            margin-top: 2px;
+            color: var(--brass);
+            font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .ahead-weather,
+        .ahead-psr {
+            margin-top: 2px;
+            color: var(--ivory-dim);
+            font-size: clamp(0.98rem, 1.35vw, 1.15rem);
+            line-height: 1.35;
+        }
+        body:has(.forecast-panel) {
+            overflow-y: auto;
+            height: auto;
+            min-height: 100vh;
+        }
+        body:has(.forecast-panel) .eta-card {
+            flex: 1 0 auto;
+        }
         .weather-container .forecast,
         .weather-container .forecast-line,
         .weather-container .weather-forecast,
@@ -267,7 +392,7 @@
         }
         .eta-card {
             flex: 1 1 0;
-            min-height: 0;
+            min-height: clamp(92px, 11vh, 148px);
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
             background-color: var(--panel);
             border-radius: 6px;
@@ -394,10 +519,14 @@
                 flex-direction: column;
                 align-items: flex-start;
                 flex: 0 0 auto;
+                min-height: 0;
             }
             .eta-times { width: 100%; flex-wrap: wrap; }
             .dest { white-space: normal; }
             .route-no { width: auto; min-width: 2.6em; flex-basis: auto; }
+            .weather-now, .weather-meta, .warning-row { justify-content: flex-start; }
+            .ahead-row { grid-template-columns: 1fr; }
+            .forecast-panel { max-height: none; }
         }
 
         @media (max-height: 620px) and (min-width: 761px) {
