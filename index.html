@@ -9,22 +9,27 @@
         body {
             background-color: #0d0d0d;
             color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang HK", "Noto Sans TC", sans-serif;
             display: flex;
             flex-direction: column;
             height: 100vh;
             padding: 24px;
             justify-content: space-between;
             user-select: none;
+            overflow-x: hidden;
+            overflow-y: auto;
+            min-height: 100vh;
+            height: auto;
         }
 
-        /* 1. 頂部區域：時鐘與天氣 */
+        /* 1. 頂部區域：時鐘與即時天氣 */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
+            gap: 24px;
             border-bottom: 1px solid #222222;
-            padding-bottom: 20px;
+            padding-bottom: 16px;
         }
         .clock-container .time {
             font-size: 5rem;
@@ -41,26 +46,189 @@
         }
         .weather-container {
             text-align: right;
+            min-width: 280px;
+            max-width: 52%;
+        }
+        .weather-now {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 14px;
+        }
+        .wx-icon {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.12));
         }
         .weather-container .temp {
             font-size: 3.5rem;
             font-weight: 600;
             color: #ffb703;
             line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .weather-place {
+            font-size: 0.95rem;
+            color: #777777;
+            margin-top: 4px;
         }
         .weather-container .desc {
             font-size: 1.2rem;
-            color: #aaaaaa;
+            color: #dddddd;
             margin-top: 8px;
+        }
+        .weather-meta {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .weather-chip {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            color: #cfcfcf;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        .weather-chip.rain {
+            color: #7dd3fc;
+            border-color: #1d4e63;
+            background: #10232c;
+        }
+        .weather-chip.dry {
+            color: #b7e4c7;
+            border-color: #24543a;
+            background: #122018;
+        }
+        .weather-updated {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #666666;
+        }
+        .warning-row {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .warning-badge {
+            background: #3a1d12;
+            border: 1px solid #c2410c;
+            color: #fdba74;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        /* 今日天氣預測 */
+        .forecast-panel {
+            margin-top: 16px;
+            background: #141414;
+            border: 1px solid #262626;
+            border-radius: 14px;
+            padding: 16px 20px 14px;
+        }
+        .forecast-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+        .forecast-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #00b4d8;
+            letter-spacing: 1px;
+        }
+        .forecast-period {
+            font-size: 1rem;
+            color: #9ca3af;
+        }
+        .forecast-desc {
+            font-size: 1.25rem;
+            line-height: 1.45;
+            color: #f3f4f6;
+        }
+        .forecast-situation,
+        .forecast-outlook,
+        .forecast-extra {
+            margin-top: 8px;
+            font-size: 1.02rem;
+            line-height: 1.4;
+            color: #b0b0b0;
+        }
+        .forecast-outlook strong,
+        .forecast-extra strong,
+        .forecast-situation strong {
+            color: #d1d5db;
+            font-weight: 600;
+            margin-right: 6px;
+        }
+        .ahead-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .ahead-card {
+            background: #1b1b1b;
+            border: 1px solid #2a2a2a;
+            border-radius: 10px;
+            padding: 10px 12px;
+            min-height: 92px;
+        }
+        .ahead-day {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            color: #e5e7eb;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        .ahead-day img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+        }
+        .ahead-temp {
+            margin-top: 4px;
+            color: #ffb703;
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .ahead-weather {
+            margin-top: 4px;
+            color: #a3a3a3;
+            font-size: 0.92rem;
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .ahead-psr {
+            margin-top: 4px;
+            color: #7dd3fc;
+            font-size: 0.85rem;
         }
 
         /* 2. 中間區域：巴士到站時間板 */
         .eta-container {
             flex-grow: 1;
-            margin-top: 24px;
+            margin-top: 16px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 12px;
+            min-height: 0;
         }
         .stop-title {
             font-size: 1.2rem;
@@ -75,11 +243,13 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
+            overflow: auto;
+            min-height: 0;
         }
         .eta-card {
             background: #161616;
             border-radius: 12px;
-            padding: 18px 24px;
+            padding: 16px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -124,6 +294,39 @@
             50% { opacity: 0.4; }
             100% { opacity: 1; }
         }
+
+        @media (max-height: 820px) and (min-width: 901px) {
+            body { padding: 12px 18px; }
+            .header { padding-bottom: 10px; }
+            .clock-container .time { font-size: 3.2rem; }
+            .clock-container .date { font-size: 1.1rem; margin-top: 6px; }
+            .weather-container .temp { font-size: 2.4rem; }
+            .wx-icon { width: 48px; height: 48px; }
+            .weather-container .desc { font-size: 1.05rem; margin-top: 4px; }
+            .weather-meta { margin-top: 6px; }
+            .weather-updated { display: none; }
+            .forecast-panel { margin-top: 8px; padding: 10px 14px 8px; }
+            .forecast-desc { font-size: 1.05rem; }
+            .forecast-outlook, .forecast-extra { font-size: 0.92rem; margin-top: 4px; }
+            .ahead-row { margin-top: 8px; gap: 8px; }
+            .ahead-card { min-height: 0; padding: 6px 10px; }
+            .eta-container { margin-top: 10px; gap: 8px; }
+            .eta-list { gap: 8px; }
+            .eta-card { padding: 8px 16px; }
+            .route-no { font-size: 1.8rem; }
+            .dest, .badge { font-size: 1.15rem; }
+            .badge { padding: 6px 12px; }
+        }
+
+        @media (max-width: 900px) {
+            body { overflow: auto; height: auto; min-height: 100vh; }
+            .header { flex-direction: column; }
+            .weather-container { text-align: left; max-width: 100%; }
+            .weather-now, .weather-meta, .warning-row { justify-content: flex-start; }
+            .clock-container .time { font-size: 3.4rem; }
+            .ahead-row { grid-template-columns: 1fr; }
+            .eta-card { flex-direction: column; align-items: flex-start; gap: 10px; }
+        }
     </style>
 </head>
 <body>
@@ -135,10 +338,31 @@
             <div class="date" id="date">----年--月--日</div>
         </div>
         <div class="weather-container">
-            <div class="temp" id="temp">--°C</div>
+            <div class="weather-now">
+                <img class="wx-icon" id="wx-icon" alt="" hidden>
+                <div>
+                    <div class="temp" id="temp">--°C</div>
+                    <div class="weather-place" id="weather-place">香港天文台</div>
+                </div>
+            </div>
             <div class="desc" id="weather-desc">載入天氣中...</div>
+            <div class="weather-meta" id="weather-meta"></div>
+            <div class="warning-row" id="warning-row" hidden></div>
+            <div class="weather-updated" id="weather-updated"></div>
         </div>
     </div>
+
+    <section class="forecast-panel" aria-label="今日天氣預測">
+        <div class="forecast-head">
+            <div class="forecast-title">今日天氣預測</div>
+            <div class="forecast-period" id="forecast-period">載入預測中...</div>
+        </div>
+        <div class="forecast-desc" id="forecast-desc">正在向香港天文台取得本港地區天氣預報。</div>
+        <div class="forecast-situation" id="forecast-situation" hidden></div>
+        <div class="forecast-extra" id="forecast-extra" hidden></div>
+        <div class="forecast-outlook" id="forecast-outlook" hidden></div>
+        <div class="ahead-row" id="ahead-row"></div>
+    </section>
 
     <!-- 巴士到站顯示區 -->
     <div class="eta-container">
@@ -155,35 +379,313 @@
         const TARGET_STOP_ID = '9A412252B10AD2FF'; // 替換為你的 Stop ID
         const TARGET_ROUTES = ['35A', '32', '36B']; // 欲顯示的路線號碼
         const DIRECTION = 'O'; // 'O' 代表去程 (Outbound)，'I' 代表回程 (Inbound)
+        const HKO_WEATHER = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php';
+        const HKO_ICON = 'https://www.hko.gov.hk/images/HKOWxIconOutline/pic';
+
+        const WEATHER_ICON_LABELS = {
+            50: '陽光充沛',
+            51: '間有陽光',
+            52: '短暫陽光',
+            53: '間有陽光幾陣驟雨',
+            54: '短暫陽光有驟雨',
+            60: '多雲',
+            61: '密雲',
+            62: '微雨',
+            63: '雨',
+            64: '大雨',
+            65: '雷暴',
+            70: '天色良好',
+            71: '天色良好',
+            72: '天色良好',
+            73: '天色良好',
+            74: '天色良好',
+            75: '天色良好',
+            76: '大致多雲',
+            77: '天色大致良好',
+            80: '大風',
+            81: '乾燥',
+            82: '潮濕',
+            83: '霧',
+            84: '薄霧',
+            85: '煙霞',
+            90: '熱',
+            91: '暖',
+            92: '涼',
+            93: '冷',
+            701: '天色良好',
+            702: '天色良好',
+            703: '天色良好'
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        function hkDateStamp(date = new Date()) {
+            return new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Hong_Kong',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).format(date).replace(/-/g, '');
+        }
+
+        function formatHkoTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleString('zh-HK', {
+                timeZone: 'Asia/Hong_Kong',
+                month: 'numeric',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+        }
+
+        function iconLabel(code) {
+            return WEATHER_ICON_LABELS[code] || '天氣資料更新中';
+        }
+
+        function setWeatherIcon(img, code) {
+            if (!img || !code) {
+                if (img) img.hidden = true;
+                return;
+            }
+            img.hidden = false;
+            img.alt = iconLabel(code);
+            img.onerror = () => { img.hidden = true; };
+            img.src = `${HKO_ICON}${code}.png`;
+        }
+
+        function pickStation(list, preferred) {
+            if (!Array.isArray(list) || list.length === 0) return null;
+            return list.find((item) => item.place === preferred) || list[0];
+        }
+
+        function summarizeRain(rainfall) {
+            const rows = (rainfall && Array.isArray(rainfall.data)) ? rainfall.data : [];
+            const wet = rows
+                .filter((row) => Number(row.max) > 0)
+                .sort((a, b) => Number(b.max) - Number(a.max));
+            if (!wet.length) {
+                return { raining: false, text: '過去一小時各區無雨' };
+            }
+            const top = wet.slice(0, 3).map((row) => `${row.place} ${row.max}毫米`).join('、');
+            const more = wet.length > 3 ? ` 等 ${wet.length} 區` : '';
+            return { raining: true, text: `過去一小時有雨：${top}${more}` };
+        }
+
+        function lightningActive(lightning) {
+            if (!lightning || !Array.isArray(lightning.data)) return false;
+            return lightning.data.some((item) => item && (item.occur === true || item.occur === 'true'));
+        }
+
+        function warningList(warnsum) {
+            if (!warnsum || typeof warnsum !== 'object') return [];
+            return Object.values(warnsum).filter((item) => item && item.actionCode !== 'CANCEL' && item.name);
+        }
 
         // 1. 實時時鐘 (包含秒數)
         function updateClock() {
             const now = new Date();
-            const hrs = String(now.getHours()).padStart(2, '0');
-            const mins = String(now.getMinutes()).padStart(2, '0');
-            const secs = String(now.getSeconds()).padStart(2, '0');
-            
-            document.getElementById('clock').textContent = `${hrs}:${mins}:${secs}`;
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: 'Asia/Hong_Kong',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+                hourCycle: 'h23'
+            }).formatToParts(now);
+            const pick = (type) => (parts.find((part) => part.type === type) || {}).value || '00';
+            document.getElementById('clock').textContent = `${pick('hour')}:${pick('minute')}:${pick('second')}`;
 
-            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' };
+            const options = { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' };
             document.getElementById('date').textContent = now.toLocaleDateString('zh-HK', options);
         }
         setInterval(updateClock, 1000);
         updateClock();
 
-        // 2. 取得香港天文台即時天氣
+        function renderCurrentWeather(data) {
+            const station = pickStation(data?.temperature?.data, '香港天文台');
+            document.getElementById('temp').textContent = station ? `${station.value}°C` : '--°C';
+            document.getElementById('weather-place').textContent = station ? station.place : '香港天文台';
+
+            const iconCode = Array.isArray(data?.icon) ? data.icon[0] : null;
+            setWeatherIcon(document.getElementById('wx-icon'), iconCode);
+
+            const rain = summarizeRain(data?.rainfall);
+            const humidity = pickStation(data?.humidity?.data, '香港天文台');
+            const uv = Array.isArray(data?.uvindex?.data) ? data.uvindex.data[0] : null;
+            const condition = iconCode ? iconLabel(iconCode) : (rain.raining ? '有雨' : '天氣狀況更新中');
+            document.getElementById('weather-desc').textContent = condition;
+
+            const chips = [];
+            chips.push(`<span class="weather-chip ${rain.raining ? 'rain' : 'dry'}">${escapeHtml(rain.text)}</span>`);
+            if (humidity && humidity.value != null) {
+                chips.push(`<span class="weather-chip">濕度 ${escapeHtml(humidity.value)}%</span>`);
+            }
+            if (uv && uv.value != null) {
+                const uvDesc = uv.desc ? `（${uv.desc}）` : '';
+                chips.push(`<span class="weather-chip">紫外線 ${escapeHtml(uv.value)}${escapeHtml(uvDesc)}</span>`);
+            }
+            if (lightningActive(data?.lightning)) {
+                chips.push('<span class="weather-chip rain">附近有閃電</span>');
+            }
+            if (typeof data?.warningMessage === 'string' && data.warningMessage.trim()) {
+                chips.push(`<span class="weather-chip rain">${escapeHtml(data.warningMessage.trim())}</span>`);
+            } else if (Array.isArray(data?.warningMessage)) {
+                data.warningMessage.filter(Boolean).forEach((msg) => {
+                    chips.push(`<span class="weather-chip rain">${escapeHtml(msg)}</span>`);
+                });
+            }
+            document.getElementById('weather-meta').innerHTML = chips.join('');
+
+            const updated = formatHkoTime(data?.updateTime);
+            document.getElementById('weather-updated').textContent = updated ? `即時天氣更新：${updated}` : '';
+        }
+
+        function renderWarnings(warnsum) {
+            const row = document.getElementById('warning-row');
+            const items = warningList(warnsum);
+            if (!items.length) {
+                row.hidden = true;
+                row.innerHTML = '';
+                return;
+            }
+            row.hidden = false;
+            row.innerHTML = items.map((item) => {
+                const extra = item.type ? ` ${item.type}` : '';
+                return `<span class="warning-badge">${escapeHtml(item.name)}${escapeHtml(extra)}</span>`;
+            }).join('');
+        }
+
+        function renderTodayForecast(flw, fnd) {
+            const periodEl = document.getElementById('forecast-period');
+            const descEl = document.getElementById('forecast-desc');
+            const situationEl = document.getElementById('forecast-situation');
+            const extraEl = document.getElementById('forecast-extra');
+            const outlookEl = document.getElementById('forecast-outlook');
+
+            if (!flw || !flw.forecastDesc) {
+                periodEl.textContent = '暫無預測';
+                descEl.textContent = '未能取得今日天氣預報，稍後會自動重試。';
+            } else {
+                periodEl.textContent = flw.forecastPeriod || '本港地區天氣預測';
+                descEl.textContent = flw.forecastDesc;
+            }
+
+            const situationBits = [];
+            if (flw?.generalSituation) situationBits.push(flw.generalSituation);
+            if (situationBits.length) {
+                situationEl.hidden = false;
+                situationEl.innerHTML = `<strong>天氣概況</strong>${escapeHtml(situationBits.join(' '))}`;
+            } else {
+                situationEl.hidden = true;
+                situationEl.innerHTML = '';
+            }
+
+            const extras = [];
+            if (flw?.tcInfo) extras.push(flw.tcInfo);
+            if (flw?.fireDangerWarning) extras.push(flw.fireDangerWarning);
+            if (extras.length) {
+                extraEl.hidden = false;
+                extraEl.innerHTML = `<strong>特別提示</strong>${escapeHtml(extras.join(' '))}`;
+            } else {
+                extraEl.hidden = true;
+                extraEl.innerHTML = '';
+            }
+
+            if (flw?.outlook) {
+                outlookEl.hidden = false;
+                outlookEl.innerHTML = `<strong>展望</strong>${escapeHtml(flw.outlook)}`;
+            } else {
+                outlookEl.hidden = true;
+                outlookEl.innerHTML = '';
+            }
+
+            const today = hkDateStamp();
+            const days = Array.isArray(fnd?.weatherForecast) ? fnd.weatherForecast : [];
+            const todayCard = days.find((day) => day.forecastDate === today);
+            const upcoming = days.filter((day) => day.forecastDate > today).slice(0, todayCard ? 2 : 3);
+            const cards = [];
+
+            if (todayCard) {
+                cards.push(todayCard);
+            }
+            upcoming.forEach((day) => cards.push(day));
+
+            const ahead = document.getElementById('ahead-row');
+            if (!cards.length) {
+                ahead.innerHTML = '';
+                return;
+            }
+            ahead.innerHTML = cards.map((day) => {
+                const isToday = day.forecastDate === today;
+                const label = isToday ? `今日 ${day.week || ''}`.trim() : `${day.week || ''}`.trim();
+                const min = day.forecastMintemp?.value;
+                const max = day.forecastMaxtemp?.value;
+                const range = (min != null && max != null) ? `${min}–${max}°C` : '--';
+                const icon = day.ForecastIcon
+                    ? `<img src="${HKO_ICON}${Number(day.ForecastIcon)}.png" alt="${escapeHtml(iconLabel(day.ForecastIcon))}" onerror="this.hidden=true">`
+                    : '';
+                const psr = day.PSR ? `顯著降雨機會：${day.PSR}` : '';
+                return `
+                    <div class="ahead-card">
+                        <div class="ahead-day"><span>${escapeHtml(label)}</span>${icon}</div>
+                        <div class="ahead-temp">${escapeHtml(range)}</div>
+                        <div class="ahead-weather">${escapeHtml(day.forecastWeather || '')}</div>
+                        <div class="ahead-psr">${escapeHtml(psr)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 2. 取得香港天文台即時天氣與今日預測
         async function fetchWeather() {
-            try {
-                const res = await fetch('https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc');
-                const data = await res.json();
-                const temp = data.temperature.data[0].value;
-                document.getElementById('temp').textContent = `${temp}°C`;
-                
-                // 判斷降雨狀態
-                const rainfall = data.rainfall.data[0].max;
-                document.getElementById('weather-desc').textContent = rainfall > 0 ? '有雨' : '天晴 / 多雲';
-            } catch (e) {
-                console.error('Weather Fetch Error:', e);
+            const urls = {
+                current: `${HKO_WEATHER}?dataType=rhrread&lang=tc`,
+                local: `${HKO_WEATHER}?dataType=flw&lang=tc`,
+                nineday: `${HKO_WEATHER}?dataType=fnd&lang=tc`,
+                warnings: `${HKO_WEATHER}?dataType=warnsum&lang=tc`
+            };
+
+            const results = await Promise.allSettled(
+                Object.entries(urls).map(async ([key, url]) => {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error(`${key} ${res.status}`);
+                    return [key, await res.json()];
+                })
+            );
+
+            const payload = {};
+            results.forEach((result) => {
+                if (result.status === 'fulfilled') {
+                    payload[result.value[0]] = result.value[1];
+                } else {
+                    console.error('Weather Fetch Error:', result.reason);
+                }
+            });
+
+            if (payload.current) {
+                renderCurrentWeather(payload.current);
+            } else {
+                document.getElementById('weather-desc').textContent = '即時天氣暫時未能更新';
+            }
+
+            renderWarnings(payload.warnings);
+            renderTodayForecast(payload.local, payload.nineday);
+
+            if (!payload.local && !payload.nineday) {
+                document.getElementById('forecast-period').textContent = '預測暫時未能更新';
+                document.getElementById('forecast-desc').textContent = '未能連接香港天文台，稍後會自動重試。';
             }
         }
         setInterval(fetchWeather, 600000); // 10 分鐘更新一次天氣
@@ -239,8 +741,8 @@
                     const card = `
                         <div class="eta-card">
                             <div class="route-info">
-                                <div class="route-no">${route}</div>
-                                <div class="dest">往 ${info.dest || '--'}</div>
+                                <div class="route-no">${escapeHtml(route)}</div>
+                                <div class="dest">往 ${escapeHtml(info.dest || '--')}</div>
                             </div>
                             <div class="eta-times">${timeBadges}</div>
                         </div>
