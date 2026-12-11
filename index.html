@@ -862,6 +862,15 @@
                     masterGain = audioCtx.createGain();
                     masterGain.gain.value = 0;
                     masterGain.connect(audioCtx.destination);
+                    audioCtx.addEventListener('statechange', () => {
+                        if (!playing || usingFile) return;
+                        if (audioCtx.state === 'interrupted' || audioCtx.state === 'suspended') {
+                            playing = false;
+                            stopGenerated();
+                            renderControls();
+                            setStatus('背景音樂已暫停');
+                        }
+                    });
                 }
                 return audioCtx;
             }
@@ -1004,7 +1013,8 @@
                 }
 
                 const ctx = ensureContext();
-                if (ctx.state === 'suspended') await ctx.resume();
+                // Safari 在鎖屏或音訊焦點被搶走後會進入 interrupted，不只 suspended
+                if (ctx.state !== 'running' && ctx.state !== 'closed') await ctx.resume();
                 usingFile = false;
                 startGenerated();
                 playing = true;
