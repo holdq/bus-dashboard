@@ -3,339 +3,616 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230c1114'/><rect x='2' y='3' width='12' height='8' rx='1.5' fill='%23e25b4c'/></svg>">
     <title>客廳專屬資訊看板</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background-color: #0d0d0d;
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang HK", "Noto Sans TC", sans-serif;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            padding: 24px;
-            justify-content: space-between;
-            user-select: none;
-            overflow-x: hidden;
-            overflow-y: auto;
-            min-height: 100vh;
-            height: auto;
+        :root {
+            --ink: #0c1114;
+            --ink-deep: #080c0e;
+            --panel: rgba(18, 26, 30, 0.78);
+            --panel-edge: rgba(214, 196, 164, 0.12);
+            --ivory: #f3eee4;
+            --ivory-dim: #c9c2b4;
+            --muted: #8d877c;
+            --brass: #d4b483;
+            --brass-soft: rgba(212, 180, 131, 0.55);
+            --route: #e25b4c;
+            --arrive: #f0d7a4;
+            --arrive-ink: #1a140c;
+            --soon: #9ed9c8;
+            --hairline: rgba(243, 238, 228, 0.1);
+            --pad-x: clamp(22px, 3.6vw, 56px);
+            --pad-y: clamp(18px, 3.2vh, 40px);
         }
 
-        /* 1. 頂部區域：時鐘與即時天氣 */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body { height: 100%; }
+
+        body {
+            background-color: var(--ink);
+            color: var(--ivory);
+            font-family: "PingFang HK", "Hiragino Sans GB", "Noto Sans CJK TC", "WenQuanYi Micro Hei", "Microsoft JhengHei", "Segoe UI", sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            height: 100vh;
+            padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.7);
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+            isolation: isolate;
+        }
+
+        /* Atmosphere: harbour-night wash + fine rule grid */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -18%;
+            z-index: -2;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse 52% 42% at 8% 0%, rgba(196, 148, 78, 0.18), transparent 62%),
+                radial-gradient(ellipse 46% 48% at 96% 92%, rgba(38, 92, 96, 0.22), transparent 64%),
+                radial-gradient(ellipse 28% 24% at 72% 8%, rgba(168, 72, 56, 0.07), transparent 70%),
+                linear-gradient(180deg, #10181c 0%, var(--ink) 42%, var(--ink-deep) 100%);
+            animation: wash-drift 34s ease-in-out infinite alternate;
+        }
+
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(243, 238, 228, 0.028) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(243, 238, 228, 0.028) 1px, transparent 1px);
+            background-size: 56px 56px;
+            mask-image: radial-gradient(ellipse at 50% 40%, #000 28%, transparent 82%);
+            opacity: 0.9;
+        }
+
+        .board-frame {
+            position: absolute;
+            inset: 12px;
+            border: 1px solid rgba(212, 180, 131, 0.14);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .board-frame::before,
+        .board-frame::after {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-color: var(--brass-soft);
+            border-style: solid;
+        }
+        .board-frame::before {
+            top: -1px;
+            left: -1px;
+            border-width: 1px 0 0 1px;
+        }
+        .board-frame::after {
+            right: -1px;
+            bottom: -1px;
+            border-width: 0 1px 1px 0;
+        }
+
+        /* 1. 頂部區域：時鐘與天氣 */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            gap: 24px;
-            border-bottom: 1px solid #222222;
-            padding-bottom: 16px;
+            gap: clamp(16px, 3vw, 40px);
+            flex-wrap: wrap;
+            padding-bottom: clamp(14px, 2.2vh, 24px);
+            border-bottom: 1px solid var(--hairline);
+            position: relative;
+            flex: 0 0 auto;
         }
+        .header::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -1px;
+            width: min(28%, 220px);
+            height: 1px;
+            background: linear-gradient(90deg, var(--brass), transparent);
+        }
+
+        .clock-container {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .clock-kicker,
+        .weather-kicker,
+        .stop-kicker {
+            font-size: clamp(0.92rem, 1.35vw, 1.12rem);
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--brass);
+            font-weight: 600;
+        }
+        .clock-kicker { margin-bottom: 8px; }
+
         .clock-container .time {
-            font-size: 5rem;
-            font-weight: 700;
-            line-height: 1;
-            letter-spacing: -1px;
-            color: #ffffff;
+            display: flex;
+            align-items: baseline;
+            gap: 0.16em;
+            line-height: 0.88;
+            color: var(--ivory);
             font-variant-numeric: tabular-nums;
         }
-        .clock-container .date {
-            font-size: 1.4rem;
-            color: #888888;
-            margin-top: 10px;
+        .clock-container .time .hm {
+            font-size: clamp(4.4rem, 11.5vw, 8.6rem);
+            font-weight: 650;
+            letter-spacing: -0.045em;
         }
+        .clock-container .time .secs {
+            font-size: clamp(1.45rem, 3vw, 2.35rem);
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            color: #8ea39c;
+            min-width: 1.6em;
+        }
+        .clock-container .time .secs.tick {
+            animation: sec-tick 0.38s ease-out;
+        }
+        .clock-container .date {
+            font-size: clamp(1.15rem, 2vw, 1.55rem);
+            color: var(--ivory-dim);
+            margin-top: clamp(8px, 1.4vh, 14px);
+            letter-spacing: 0.04em;
+        }
+        .minute-track {
+            margin-top: clamp(10px, 1.5vh, 16px);
+            width: min(100%, 280px);
+            height: 2px;
+            background: rgba(243, 238, 228, 0.08);
+            overflow: hidden;
+        }
+        .minute-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, rgba(212, 180, 131, 0.25), var(--brass));
+            transition: width 0.9s linear;
+        }
+
         .weather-container {
             text-align: right;
-            min-width: 280px;
-            max-width: 52%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.28rem;
+            max-width: min(54vw, 38rem);
+            min-width: min(16rem, 42vw);
+            flex: 0 1 auto;
         }
+        .weather-kicker { margin-bottom: 4px; }
+        .weather-container .temp {
+            font-size: clamp(2.8rem, 6.8vw, 4.8rem);
+            font-weight: 600;
+            color: var(--brass);
+            line-height: 0.95;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.03em;
+        }
+        .weather-container .desc,
+        .weather-container .forecast,
+        .weather-container .forecast-line,
+        .weather-container .weather-forecast,
+        .weather-container [class*="forecast"] {
+            font-size: clamp(1.05rem, 1.7vw, 1.35rem);
+            color: var(--ivory-dim);
+            line-height: 1.35;
+            max-width: 100%;
+        }
+        .weather-container .desc { margin-top: 6px; }
+
+        /* Extra weather markup, including a later forecast block, stays scannable. */
         .weather-now {
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
         }
         .wx-icon {
-            width: 72px;
-            height: 72px;
+            width: clamp(42px, 5vw, 68px);
+            height: clamp(42px, 5vw, 68px);
             object-fit: contain;
-            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.12));
         }
-        .weather-container .temp {
-            font-size: 3.5rem;
-            font-weight: 600;
-            color: #ffb703;
-            line-height: 1;
-            font-variant-numeric: tabular-nums;
-        }
-        .weather-place {
-            font-size: 0.95rem;
-            color: #777777;
-            margin-top: 4px;
-        }
-        .weather-container .desc {
-            font-size: 1.2rem;
-            color: #dddddd;
-            margin-top: 8px;
-        }
-        .weather-meta {
-            display: flex;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .weather-chip {
-            background: #1a1a1a;
-            border: 1px solid #2a2a2a;
-            color: #cfcfcf;
-            border-radius: 999px;
-            padding: 4px 12px;
-            font-size: 0.95rem;
-            line-height: 1.4;
-        }
-        .weather-chip.rain {
-            color: #7dd3fc;
-            border-color: #1d4e63;
-            background: #10232c;
-        }
-        .weather-chip.dry {
-            color: #b7e4c7;
-            border-color: #24543a;
-            background: #122018;
-        }
+        .weather-place,
         .weather-updated {
-            margin-top: 8px;
-            font-size: 0.85rem;
-            color: #666666;
+            font-size: clamp(1rem, 1.45vw, 1.22rem);
+            color: var(--ivory-dim);
         }
+        .weather-meta,
         .warning-row {
             display: flex;
             justify-content: flex-end;
             flex-wrap: wrap;
             gap: 8px;
-            margin-top: 10px;
+            margin-top: 6px;
+        }
+        .weather-chip,
+        .warning-badge {
+            border: 1px solid rgba(212, 180, 131, 0.22);
+            background: rgba(243, 238, 228, 0.04);
+            color: var(--ivory-dim);
+            border-radius: 4px;
+            padding: 3px 9px;
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+            line-height: 1.35;
         }
         .warning-badge {
-            background: #3a1d12;
-            border: 1px solid #c2410c;
-            color: #fdba74;
-            border-radius: 8px;
-            padding: 4px 10px;
-            font-size: 0.95rem;
+            border-color: rgba(226, 91, 76, 0.45);
+            color: #f0c2b8;
             font-weight: 700;
         }
-
-        /* 今日天氣預測 */
         .forecast-panel {
-            margin-top: 16px;
-            background: #141414;
-            border: 1px solid #262626;
-            border-radius: 14px;
-            padding: 16px 20px 14px;
+            flex: 0 1 auto;
+            margin-top: clamp(8px, 1.2vh, 14px);
+            padding: clamp(8px, 1.1vh, 12px) clamp(12px, 1.6vw, 18px);
+            border: 1px solid var(--panel-edge);
+            border-radius: 6px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+            max-height: none;
+            overflow: visible;
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.9fr);
+            gap: 4px 18px;
+            align-items: start;
         }
         .forecast-head {
             display: flex;
             justify-content: space-between;
             align-items: baseline;
-            gap: 16px;
-            margin-bottom: 8px;
+            gap: 12px;
+            margin-bottom: 2px;
+            grid-column: 1;
         }
         .forecast-title {
-            font-size: 1.15rem;
+            font-size: clamp(0.95rem, 1.4vw, 1.15rem);
             font-weight: 700;
-            color: #00b4d8;
-            letter-spacing: 1px;
+            color: var(--brass);
+            letter-spacing: 0.08em;
         }
         .forecast-period {
-            font-size: 1rem;
-            color: #9ca3af;
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+            color: var(--muted);
         }
         .forecast-desc {
-            font-size: 1.25rem;
-            line-height: 1.45;
-            color: #f3f4f6;
+            font-size: clamp(1.02rem, 1.45vw, 1.22rem);
+            line-height: 1.35;
+            color: var(--ivory);
+            grid-column: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
         .forecast-situation,
         .forecast-outlook,
         .forecast-extra {
-            margin-top: 8px;
-            font-size: 1.02rem;
-            line-height: 1.4;
-            color: #b0b0b0;
+            margin-top: 2px;
+            font-size: clamp(0.92rem, 1.25vw, 1.05rem);
+            line-height: 1.3;
+            color: var(--ivory-dim);
+            grid-column: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
+        .forecast-situation strong,
         .forecast-outlook strong,
-        .forecast-extra strong,
-        .forecast-situation strong {
-            color: #d1d5db;
-            font-weight: 600;
+        .forecast-extra strong {
+            color: var(--ivory);
+            font-weight: 650;
             margin-right: 6px;
         }
+        .forecast-situation[hidden],
+        .forecast-outlook[hidden],
+        .forecast-extra[hidden],
+        .warning-row[hidden],
+        .wx-icon[hidden] { display: none; }
         .ahead-row {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
-            margin-top: 12px;
+            gap: 8px;
+            margin-top: 0;
+            grid-column: 2;
+            grid-row: 1 / span 6;
+            align-self: stretch;
         }
         .ahead-card {
-            background: #1b1b1b;
-            border: 1px solid #2a2a2a;
-            border-radius: 10px;
-            padding: 10px 12px;
-            min-height: 92px;
+            border: 1px solid rgba(243, 238, 228, 0.08);
+            border-radius: 4px;
+            padding: 8px 10px;
+            min-width: 0;
         }
         .ahead-day {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            color: #e5e7eb;
-            font-size: 1rem;
+            color: var(--ivory);
+            font-size: clamp(0.9rem, 1.25vw, 1.05rem);
             font-weight: 600;
         }
-        .ahead-day img {
-            width: 32px;
-            height: 32px;
-            object-fit: contain;
-        }
+        .ahead-day img { width: 28px; height: 28px; object-fit: contain; }
         .ahead-temp {
-            margin-top: 4px;
-            color: #ffb703;
-            font-size: 1.15rem;
+            margin-top: 2px;
+            color: var(--brass);
+            font-size: clamp(1.05rem, 1.5vw, 1.25rem);
             font-weight: 700;
             font-variant-numeric: tabular-nums;
         }
-        .ahead-weather {
-            margin-top: 4px;
-            color: #a3a3a3;
-            font-size: 0.92rem;
-            line-height: 1.35;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
+        .ahead-weather,
         .ahead-psr {
-            margin-top: 4px;
-            color: #7dd3fc;
-            font-size: 0.85rem;
+            margin-top: 2px;
+            color: var(--ivory-dim);
+            font-size: clamp(0.98rem, 1.25vw, 1.12rem);
+            line-height: 1.3;
+        }
+        .ahead-weather {
+            overflow: visible;
+        }
+        body:has(.forecast-panel) {
+            overflow-y: auto;
+            height: 100vh;
+            min-height: 100vh;
+        }
+        body:has(.forecast-panel) .eta-card {
+            flex: 1 0 auto;
+        }
+        .weather-container .forecast,
+        .weather-container .forecast-line,
+        .weather-container .weather-forecast,
+        .weather-container [class*="forecast"] {
+            color: var(--ivory-dim);
+            font-size: clamp(1.05rem, 1.7vw, 1.32rem);
+            text-wrap: pretty;
+            overflow-wrap: anywhere;
         }
 
         /* 2. 中間區域：巴士到站時間板 */
         .eta-container {
-            flex-grow: 1;
-            margin-top: 16px;
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-top: clamp(16px, 2.4vh, 28px);
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            min-height: 0;
+            gap: clamp(10px, 1.6vh, 16px);
+        }
+        .stop-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            flex: 0 0 auto;
         }
         .stop-title {
-            font-size: 1.2rem;
-            color: #00b4d8;
+            font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+            color: var(--ivory);
             font-weight: 600;
-            letter-spacing: 1px;
+            letter-spacing: 0.08em;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
         }
+        .stop-mark {
+            width: 8px;
+            height: 8px;
+            border-radius: 1px;
+            background: var(--route);
+            box-shadow: 0 0 0 3px rgba(226, 91, 76, 0.16);
+            flex: 0 0 auto;
+        }
+        .stop-kicker {
+            color: var(--muted);
+            letter-spacing: 0.18em;
+        }
+
         .eta-list {
+            flex: 1 1 auto;
+            min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            overflow: auto;
-            min-height: 0;
+            gap: clamp(10px, 1.5vh, 16px);
         }
         .eta-card {
-            background: #161616;
-            border-radius: 12px;
-            padding: 16px 24px;
+            flex: 1 1 0;
+            min-height: clamp(78px, 9vh, 128px);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+            background-color: var(--panel);
+            border-radius: 6px;
+            padding: clamp(12px, 1.8vh, 26px) clamp(18px, 2.4vw, 34px);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border: 1px solid #262626;
+            gap: 18px;
+            border: 1px solid var(--panel-edge);
+            position: relative;
+            overflow: hidden;
         }
+        .eta-card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--route);
+        }
+        .eta-card.arriving::before { background: var(--brass); }
+        .eta-card.placeholder { opacity: 0.55; }
+
         .route-info {
             display: flex;
-            align-items: center;
-            gap: 20px;
+            align-items: baseline;
+            gap: clamp(14px, 2vw, 26px);
+            min-width: 0;
+            flex: 1 1 auto;
         }
         .route-no {
-            font-size: 2.5rem;
+            font-size: clamp(2.5rem, 5.4vw, 4.4rem);
             font-weight: 800;
-            color: #e63946;
-            min-width: 100px;
+            color: var(--route);
+            width: 2.85em;
+            min-width: 2.85em;
+            flex: 0 0 2.85em;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
         }
         .dest {
-            font-size: 1.4rem;
-            color: #dddddd;
+            font-size: clamp(1.2rem, 2.3vw, 1.85rem);
+            color: var(--ivory-dim);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .eta-times {
             display: flex;
-            gap: 12px;
+            gap: clamp(8px, 1.2vw, 14px);
+            flex: 0 0 auto;
+            align-items: center;
         }
         .badge {
-            background: #252525;
-            padding: 10px 16px;
-            border-radius: 8px;
-            font-size: 1.4rem;
+            background: rgba(243, 238, 228, 0.035);
+            border: 1px solid rgba(158, 217, 200, 0.2);
+            padding: 0.38em 0.62em;
+            border-radius: 4px;
+            font-size: clamp(1.45rem, 3.2vw, 2.45rem);
             font-weight: 700;
-            color: #00f5d4;
+            color: var(--soon);
             font-variant-numeric: tabular-nums;
+            min-width: 5.4em;
+            text-align: center;
+            line-height: 1.15;
         }
         .badge.now {
-            background: #e63946;
-            color: #ffffff;
-            animation: blink 1.5s infinite;
+            background: var(--arrive);
+            border-color: var(--arrive);
+            color: var(--arrive-ink);
+            animation: arrive-pulse 2.4s ease-in-out infinite;
+        }
+        .badge.empty {
+            color: var(--muted);
+            background: rgba(243, 238, 228, 0.02);
+            border-color: rgba(243, 238, 228, 0.08);
+            font-weight: 600;
         }
 
-        @keyframes blink {
-            0% { opacity: 1; }
-            50% { opacity: 0.4; }
-            100% { opacity: 1; }
+        .board-foot {
+            flex: 0 0 auto;
+            margin-top: clamp(10px, 1.6vh, 16px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #ddd6c8;
+            font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+            letter-spacing: 0.12em;
+        }
+        .board-foot span:last-child { letter-spacing: 0.08em; }
+
+        @keyframes wash-drift {
+            from { transform: translate3d(0, 0, 0) scale(1); }
+            to { transform: translate3d(-2.4%, 1.6%, 0) scale(1.04); }
+        }
+        @keyframes sec-tick {
+            from { opacity: 0.28; transform: translateY(3px); }
+            to { opacity: 1; transform: none; }
+        }
+        @keyframes arrive-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.72; }
         }
 
-        @media (max-height: 820px) and (min-width: 901px) {
-            body { padding: 12px 18px; }
-            .header { padding-bottom: 10px; }
-            .clock-container .time { font-size: 3.2rem; }
-            .clock-container .date { font-size: 1.1rem; margin-top: 6px; }
-            .weather-container .temp { font-size: 2.4rem; }
-            .wx-icon { width: 48px; height: 48px; }
-            .weather-container .desc { font-size: 1.05rem; margin-top: 4px; }
-            .weather-meta { margin-top: 6px; }
-            .weather-updated { display: none; }
-            .forecast-panel { margin-top: 8px; padding: 10px 14px 8px; }
-            .forecast-desc { font-size: 1.05rem; }
-            .forecast-outlook, .forecast-extra { font-size: 0.92rem; margin-top: 4px; }
-            .ahead-row { margin-top: 8px; gap: 8px; }
-            .ahead-card { min-height: 0; padding: 6px 10px; }
-            .eta-container { margin-top: 10px; gap: 8px; }
+        @media (max-width: 760px) {
+            body { overflow: auto; height: auto; padding: 22px 18px 14px; }
+            .board-frame { inset: 8px; }
+            .header { padding-bottom: 12px; }
+            .eta-container { margin-top: 12px; gap: 8px; }
             .eta-list { gap: 8px; }
-            .eta-card { padding: 8px 16px; }
-            .route-no { font-size: 1.8rem; }
-            .dest, .badge { font-size: 1.15rem; }
-            .badge { padding: 6px 12px; }
+            .eta-card { padding: 12px 14px; }
+            .board-foot { margin-top: 8px; }
+            .header { align-items: flex-start; }
+            .weather-container {
+                align-items: flex-start;
+                text-align: left;
+                max-width: 100%;
+                min-width: 0;
+            }
+            .eta-card {
+                flex-direction: column;
+                align-items: flex-start;
+                flex: 0 0 auto;
+                min-height: 0;
+            }
+            .eta-times { width: 100%; flex-wrap: wrap; }
+            .dest { white-space: normal; }
+            .route-no { width: auto; min-width: 2.6em; flex-basis: auto; }
+            .weather-now, .weather-meta, .warning-row { justify-content: flex-start; }
+            .ahead-row { grid-template-columns: 1fr; grid-column: 1; grid-row: auto; }
+            .forecast-panel { max-height: none; grid-template-columns: 1fr; }
+            .forecast-head, .forecast-desc, .forecast-situation, .forecast-outlook, .forecast-extra { grid-column: 1; }
+            .forecast-desc, .forecast-situation, .forecast-outlook, .forecast-extra, .ahead-weather {
+                display: block;
+                -webkit-line-clamp: unset;
+                overflow: visible;
+            }
+            .eta-container { order: 3; flex: 0 0 auto; min-height: auto; }
+            .eta-list { flex: 0 0 auto; min-height: auto; overflow: visible; }
+            .forecast-panel { order: 4; }
+            .board-foot { order: 5; }
         }
 
-        @media (max-width: 900px) {
-            body { overflow: auto; height: auto; min-height: 100vh; }
-            .header { flex-direction: column; }
-            .weather-container { text-align: left; max-width: 100%; }
-            .weather-now, .weather-meta, .warning-row { justify-content: flex-start; }
-            .clock-container .time { font-size: 3.4rem; }
-            .ahead-row { grid-template-columns: 1fr; }
-            .eta-card { flex-direction: column; align-items: flex-start; gap: 10px; }
+        @media (max-height: 900px) and (min-width: 761px) {
+            body { padding-top: 16px; padding-bottom: 12px; }
+            .clock-container .time .hm { font-size: clamp(4.4rem, 10vh, 6.2rem); }
+            .weather-container .temp { font-size: clamp(2.6rem, 7vh, 3.8rem); }
+            .weather-updated { display: none; }
+            .forecast-panel { margin-top: 8px; padding: 8px 12px; }
+            .forecast-desc { font-size: clamp(1rem, 2.1vh, 1.18rem); }
+            .ahead-card { padding: 6px 8px; }
+            .ahead-weather { font-size: 0.92rem; line-height: 1.25; }
+            .eta-container { margin-top: 10px; }
+            .eta-card { min-height: clamp(72px, 9.5vh, 112px); padding-top: 8px; padding-bottom: 8px; }
+            .route-no { font-size: clamp(2.2rem, 6.6vh, 3.4rem); }
+            .badge { font-size: clamp(1.3rem, 3.8vh, 2rem); }
+            .board-foot { margin-top: 10px; }
+        }
+
+        @media (max-height: 620px) and (min-width: 761px) {
+            .clock-container .time .hm { font-size: clamp(3.4rem, 9vh, 5.6rem); }
+            .weather-container .temp { font-size: clamp(2.2rem, 7vh, 3.4rem); }
+            .route-no { font-size: clamp(2rem, 7vh, 3.2rem); width: 2.85em; min-width: 2.85em; flex-basis: 2.85em; }
+            .badge { font-size: clamp(1.2rem, 4.4vh, 1.9rem); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
         }
     </style>
 </head>
 <body>
+    <div class="board-frame" aria-hidden="true"></div>
 
     <!-- 時鐘與天氣 -->
     <div class="header">
         <div class="clock-container">
-            <div class="time" id="clock">00:00:00</div>
+            <div class="clock-kicker">現在時間</div>
+            <div class="time" id="clock"><span class="hm" id="clock-hm">00:00</span><span class="secs" id="clock-secs">00</span></div>
             <div class="date" id="date">----年--月--日</div>
+            <div class="minute-track" aria-hidden="true"><div class="minute-fill" id="minute-fill"></div></div>
         </div>
         <div class="weather-container">
             <div class="weather-now">
@@ -366,10 +643,23 @@
 
     <!-- 巴士到站顯示區 -->
     <div class="eta-container">
-        <div class="stop-title">📍 樓下巴士站即時到站 (KMB API)</div>
-        <div class="eta-list" id="eta-list">
-            <!-- 數據會由 JavaScript 動態載入 -->
+        <div class="stop-head">
+            <div class="stop-title"><span class="stop-mark" aria-hidden="true"></span>樓下巴士站即時到站</div>
+            <div class="stop-kicker">KMB</div>
         </div>
+        <div class="eta-list" id="eta-list">
+            <div class="eta-card placeholder">
+                <div class="route-info">
+                    <div class="route-no">··</div>
+                    <div class="dest">載入班次中</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="board-foot">
+        <span>客廳資訊看板</span>
+        <span>九巴到站 · 天文台天氣</span>
     </div>
 
     <script>
@@ -493,6 +783,7 @@
             return Object.values(warnsum).filter((item) => item && item.actionCode !== 'CANCEL' && item.name);
         }
 
+
         // 1. 實時時鐘 (包含秒數)
         function updateClock() {
             const now = new Date();
@@ -505,7 +796,36 @@
                 hourCycle: 'h23'
             }).formatToParts(now);
             const pick = (type) => (parts.find((part) => part.type === type) || {}).value || '00';
-            document.getElementById('clock').textContent = `${pick('hour')}:${pick('minute')}:${pick('second')}`;
+            const hrs = pick('hour');
+            const mins = pick('minute');
+            const secs = pick('second');
+
+            const hm = document.getElementById('clock-hm');
+            const secEl = document.getElementById('clock-secs');
+            if (hm && secEl) {
+                hm.textContent = `${hrs}:${mins}`;
+                if (secEl.textContent !== secs) {
+                    secEl.textContent = secs;
+                    secEl.classList.remove('tick');
+                    void secEl.offsetWidth;
+                    secEl.classList.add('tick');
+                }
+            } else {
+                document.getElementById('clock').textContent = `${hrs}:${mins}:${secs}`;
+            }
+
+            const fill = document.getElementById('minute-fill');
+            if (fill) {
+                const nextWidth = `${(Number(secs) / 59) * 100}%`;
+                if (Number(secs) === 0) {
+                    fill.style.transition = 'none';
+                    fill.style.width = nextWidth;
+                    void fill.offsetWidth;
+                    fill.style.transition = '';
+                } else {
+                    fill.style.width = nextWidth;
+                }
+            }
 
             const options = { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' };
             document.getElementById('date').textContent = now.toLocaleDateString('zh-HK', options);
@@ -728,18 +1048,19 @@
                     const info = etaMap[route];
                     // 排序並取前兩班
                     const sortedTimes = info.times.sort((a, b) => a - b).slice(0, 2);
-                    
+                    const arriving = sortedTimes.length > 0 && sortedTimes[0] <= 0;
+
                     let timeBadges = sortedTimes.map(m => {
                         if (m <= 0) return `<span class="badge now">即將到站</span>`;
                         return `<span class="badge">${m} 分鐘</span>`;
                     }).join('');
 
                     if (sortedTimes.length === 0) {
-                        timeBadges = `<span class="badge" style="color:#666; background:#1a1a1a;">暫無班次</span>`;
+                        timeBadges = `<span class="badge empty">暫無班次</span>`;
                     }
 
                     const card = `
-                        <div class="eta-card">
+                        <div class="eta-card${arriving ? ' arriving' : ''}">
                             <div class="route-info">
                                 <div class="route-no">${escapeHtml(route)}</div>
                                 <div class="dest">往 ${escapeHtml(info.dest || '--')}</div>
