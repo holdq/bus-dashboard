@@ -124,6 +124,48 @@
             50% { opacity: 0.4; }
             100% { opacity: 1; }
         }
+
+        /* 客廳背景音樂：角落小控制，不佔看板版面 */
+        .bgm-controls {
+            position: fixed;
+            right: 16px;
+            bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 20;
+            opacity: 0.78;
+        }
+        .bgm-controls:hover,
+        .bgm-controls:focus-within { opacity: 1; }
+        .bgm-btn {
+            appearance: none;
+            background: rgba(22, 22, 22, 0.92);
+            color: #c8c8c8;
+            border: 1px solid #2e2e2e;
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 0.82rem;
+            line-height: 1.2;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .bgm-btn:hover { color: #ffffff; border-color: #3a3a3a; }
+        .bgm-btn:focus-visible {
+            outline: 2px solid #00b4d8;
+            outline-offset: 2px;
+        }
+        .bgm-btn[aria-pressed="true"] {
+            color: #00f5d4;
+            border-color: #24554e;
+        }
+        .bgm-status {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+        }
     </style>
 </head>
 <body>
@@ -139,6 +181,14 @@
             <div class="desc" id="weather-desc">載入天氣中...</div>
         </div>
     </div>
+
+    <!-- 可選背景音樂：需輕觸後才播放，符合瀏覽器自動播放限制 -->
+    <div class="bgm-controls" id="bgm-controls">
+        <button type="button" class="bgm-btn" id="bgm-toggle" aria-pressed="false" aria-label="開啟背景音樂">♪ 開啟背景音樂</button>
+        <button type="button" class="bgm-btn" id="bgm-mute" hidden aria-pressed="false" aria-label="靜音背景音樂">靜音</button>
+        <span class="bgm-status" id="bgm-status" role="status" aria-live="polite">背景音樂已關閉</span>
+    </div>
+    <audio id="bgm-file" loop preload="none" playsinline></audio>
 
     <!-- 巴士到站顯示區 -->
     <div class="eta-container">
@@ -256,6 +306,245 @@
         // 設定每 20 秒抓取一次 API（與主流交通 App 同步）
         setInterval(fetchBusETA, 20000);
         fetchBusETA();
+
+        // ----------------------------------------------------
+        // 可選客廳背景音樂
+        // 預設使用本頁即時合成的環境音（原創，可自由用於此看板）。
+        // 若要改播本機音檔：把你有權使用的檔案（例如 CC0 / 公共領域）
+        // 放在 index.html 旁邊，並把 BGM_AUDIO_SRC 設成檔名，例如 'ambient.mp3'。
+        // 留空則繼續使用合成環境音。音檔載入失敗時會自動改回合成環境音。
+        // ----------------------------------------------------
+        const BGM_AUDIO_SRC = '';
+        const BGM_VOLUME = 0.07;
+
+        (function setupBackgroundMusic() {
+            const toggleBtn = document.getElementById('bgm-toggle');
+            const muteBtn = document.getElementById('bgm-mute');
+            const statusEl = document.getElementById('bgm-status');
+            const fileEl = document.getElementById('bgm-file');
+
+            let audioCtx = null;
+            let masterGain = null;
+            let generatedNodes = [];
+            let playing = false;
+            let muted = false;
+            let usingFile = false;
+
+            function setStatus(text) {
+                statusEl.textContent = text;
+            }
+
+            function renderControls() {
+                if (!playing) {
+                    toggleBtn.hidden = false;
+                    toggleBtn.setAttribute('aria-pressed', 'false');
+                    toggleBtn.setAttribute('aria-label', '開啟背景音樂');
+                    toggleBtn.textContent = '♪ 開啟背景音樂';
+                    muteBtn.hidden = true;
+                    return;
+                }
+                toggleBtn.hidden = false;
+                toggleBtn.setAttribute('aria-pressed', 'true');
+                toggleBtn.setAttribute('aria-label', '暫停背景音樂');
+                toggleBtn.textContent = '暫停';
+                muteBtn.hidden = false;
+                muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+                muteBtn.setAttribute('aria-label', muted ? '取消靜音' : '靜音背景音樂');
+                muteBtn.textContent = muted ? '取消靜音' : '靜音';
+            }
+
+            function ensureContext() {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new Ctx();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0;
+                    masterGain.connect(audioCtx.destination);
+                }
+                return audioCtx;
+            }
+
+            function stopGenerated() {
+                generatedNodes.forEach(node => {
+                    try {
+                        if (typeof node.stop === 'function') node.stop();
+                    } catch (e) { /* already stopped */ }
+                    try { node.disconnect(); } catch (e) { /* already disconnected */ }
+                });
+                generatedNodes = [];
+            }
+
+            function startGenerated() {
+                const ctx = ensureContext();
+                stopGenerated();
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.value = 780;
+                filter.Q.value = 0.6;
+                filter.connect(masterGain);
+                generatedNodes.push(filter);
+
+                // 柔和的長音墊：低音域正弦波與三角波，適合客廳遠距聆聽
+                const voices = [
+                    { freq: 130.81, type: 'sine', gain: 0.22 },
+                    { freq: 196.00, type: 'sine', gain: 0.16 },
+                    { freq: 164.81, type: 'triangle', gain: 0.08 },
+                    { freq: 246.94, type: 'sine', gain: 0.07 },
+                    { freq: 329.63, type: 'sine', gain: 0.035 }
+                ];
+                voices.forEach((voice, index) => {
+                    const osc = ctx.createOscillator();
+                    osc.type = voice.type;
+                    osc.frequency.value = voice.freq;
+                    osc.detune.value = index % 2 === 0 ? -4 : 5;
+                    const gain = ctx.createGain();
+                    gain.gain.value = voice.gain;
+                    osc.connect(gain);
+                    gain.connect(filter);
+                    osc.start();
+                    generatedNodes.push(osc, gain);
+                });
+
+                const lfo = ctx.createOscillator();
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.045;
+                const lfoDepth = ctx.createGain();
+                lfoDepth.gain.value = 160;
+                lfo.connect(lfoDepth);
+                lfoDepth.connect(filter.frequency);
+                lfo.start();
+                generatedNodes.push(lfo, lfoDepth);
+
+                const seconds = 2;
+                const noiseBuffer = ctx.createBuffer(1, seconds * ctx.sampleRate, ctx.sampleRate);
+                const samples = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < samples.length; i++) {
+                    samples[i] = (Math.random() * 2 - 1) * 0.2;
+                }
+                const noise = ctx.createBufferSource();
+                noise.buffer = noiseBuffer;
+                noise.loop = true;
+                const noiseFilter = ctx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.value = 520;
+                noiseFilter.Q.value = 0.8;
+                const noiseGain = ctx.createGain();
+                noiseGain.gain.value = 0.035;
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(masterGain);
+                noise.start();
+                generatedNodes.push(noise, noiseFilter, noiseGain);
+            }
+
+            function fadeMaster(value, seconds) {
+                if (!masterGain || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                masterGain.gain.cancelScheduledValues(now);
+                masterGain.gain.setValueAtTime(masterGain.gain.value, now);
+                masterGain.gain.linearRampToValueAtTime(value, now + seconds);
+            }
+
+            function applyOutputLevel() {
+                const level = (!playing || muted) ? 0 : BGM_VOLUME;
+                if (usingFile) {
+                    fileEl.muted = muted || !playing;
+                    fileEl.volume = playing && !muted ? Math.min(1, BGM_VOLUME * 4) : 0;
+                } else {
+                    fadeMaster(level, 0.35);
+                }
+            }
+
+            function startFilePlayback() {
+                return new Promise((resolve, reject) => {
+                    usingFile = true;
+                    fileEl.src = BGM_AUDIO_SRC;
+                    fileEl.loop = true;
+                    fileEl.muted = muted;
+                    fileEl.volume = muted ? 0 : Math.min(1, BGM_VOLUME * 4);
+                    const onError = () => {
+                        fileEl.removeEventListener('error', onError);
+                        reject(new Error('ambient file failed'));
+                    };
+                    fileEl.addEventListener('error', onError, { once: true });
+                    const playPromise = fileEl.play();
+                    if (!playPromise) {
+                        fileEl.removeEventListener('error', onError);
+                        resolve();
+                        return;
+                    }
+                    playPromise.then(() => {
+                        fileEl.removeEventListener('error', onError);
+                        resolve();
+                    }).catch(err => {
+                        fileEl.removeEventListener('error', onError);
+                        reject(err);
+                    });
+                });
+            }
+
+            async function startMusic() {
+                if (BGM_AUDIO_SRC) {
+                    try {
+                        // play() 必須在點擊手勢內立刻呼叫，才能通過自動播放限制
+                        await startFilePlayback();
+                        playing = true;
+                        applyOutputLevel();
+                        renderControls();
+                        setStatus(muted ? '背景音樂播放中（已靜音）' : '背景音樂播放中');
+                        return;
+                    } catch (e) {
+                        usingFile = false;
+                        fileEl.pause();
+                        fileEl.removeAttribute('src');
+                    }
+                }
+
+                const ctx = ensureContext();
+                if (ctx.state === 'suspended') await ctx.resume();
+                usingFile = false;
+                startGenerated();
+                playing = true;
+                fadeMaster(muted ? 0 : BGM_VOLUME, 1.4);
+                renderControls();
+                setStatus(muted ? '背景音樂播放中（已靜音）' : '背景音樂播放中');
+            }
+
+            function pauseMusic() {
+                playing = false;
+                if (usingFile) {
+                    fileEl.pause();
+                } else {
+                    fadeMaster(0, 0.25);
+                    window.setTimeout(() => {
+                        if (!playing) stopGenerated();
+                    }, 280);
+                }
+                renderControls();
+                setStatus('背景音樂已暫停');
+            }
+
+            toggleBtn.addEventListener('click', () => {
+                if (playing) pauseMusic();
+                else startMusic().catch(err => {
+                    console.error('Background music start failed:', err);
+                    playing = false;
+                    renderControls();
+                    setStatus('背景音樂無法播放');
+                });
+            });
+
+            muteBtn.addEventListener('click', () => {
+                if (!playing) return;
+                muted = !muted;
+                applyOutputLevel();
+                renderControls();
+                setStatus(muted ? '背景音樂已靜音' : '背景音樂播放中');
+            });
+
+            renderControls();
+        })();
     </script>
 </body>
 </html>
