@@ -1152,6 +1152,7 @@
             let playing = false;
             let muted = false;
             let usingFile = false;
+            let fileSource = null;
 
             function setStatus(text) {
                 statusEl.textContent = text;
@@ -1278,11 +1279,30 @@
                 masterGain.gain.linearRampToValueAtTime(value, now + seconds);
             }
 
+            function connectFileGraph() {
+                const ctx = ensureContext();
+                if (!fileSource) {
+                    try {
+                        // 經 GainNode 控制音量，iOS 會忽略 HTMLMediaElement.volume
+                        fileSource = ctx.createMediaElementSource(fileEl);
+                        fileSource.connect(masterGain);
+                    } catch (e) {
+                        fileSource = null;
+                    }
+                }
+                return ctx;
+            }
+
             function applyOutputLevel() {
                 const level = (!playing || muted) ? 0 : BGM_VOLUME;
                 if (usingFile) {
                     fileEl.muted = muted || !playing;
-                    fileEl.volume = playing && !muted ? Math.min(1, BGM_VOLUME * 4) : 0;
+                    if (fileSource) {
+                        fileEl.volume = 1;
+                        fadeMaster((!playing || muted) ? 0 : Math.min(1, BGM_VOLUME * 4), 0.2);
+                    } else {
+                        fileEl.volume = playing && !muted ? Math.min(1, BGM_VOLUME * 4) : 0;
+                    }
                 } else {
                     fadeMaster(level, 0.35);
                 }
@@ -1291,10 +1311,12 @@
             function startFilePlayback() {
                 return new Promise((resolve, reject) => {
                     usingFile = true;
+                    connectFileGraph();
                     fileEl.src = BGM_AUDIO_SRC;
                     fileEl.loop = true;
                     fileEl.muted = muted;
-                    fileEl.volume = muted ? 0 : Math.min(1, BGM_VOLUME * 4);
+                    fileEl.volume = fileSource ? 1 : (muted ? 0 : Math.min(1, BGM_VOLUME * 4));
+                    if (fileSource) masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
                     const onError = () => {
                         fileEl.removeEventListener('error', onError);
                         reject(new Error('ambient file failed'));
@@ -1318,6 +1340,11 @@
 
             async function startMusic() {
                 if (BGM_AUDIO_SRC) {
+                    // 在點擊手勢內先建立並恢復 AudioContext，檔案失敗後的合成音才能接著播放
+                    const primed = ensureContext();
+                    const resumeDuringGesture = (primed.state !== 'running' && primed.state !== 'closed')
+                        ? primed.resume().catch(() => {})
+                        : Promise.resolve();
                     try {
                         // play() 必須在點擊手勢內立刻呼叫，才能通過自動播放限制
                         await startFilePlayback();
@@ -1331,6 +1358,7 @@
                         fileEl.pause();
                         fileEl.removeAttribute('src');
                     }
+                    try { await resumeDuringGesture; } catch (e) { /* 之後再嘗試恢復 */ }
                 }
 
                 const ctx = ensureContext();
