@@ -13,7 +13,7 @@
            so tv-mode never engaged and some TVs stayed on the mobile single-column path.
            Normalize screen to CSS px, detect TV UAs, allow ?tv=1, and expose ?tvdebug=1. */
         (function () {
-            var BUILD = '20261212-tv7';
+            var BUILD = '20261212-tv7b';
             window.__BOARD_BUILD__ = BUILD;
             document.documentElement.dataset.build = BUILD;
 
@@ -21,10 +21,15 @@
                 var dpr = window.devicePixelRatio || 1;
                 var sw = (window.screen && screen.width) || 0;
                 var sh = (window.screen && screen.height) || 0;
-                // If screen reports physical px (~2× window), normalize to CSS px.
-                if (sw > 0 && (window.innerWidth || 0) > 0 && sw / window.innerWidth >= 1.6) {
-                    sw = Math.round(sw / dpr);
-                    sh = Math.round(sh / dpr);
+                var w = window.innerWidth || 0;
+                // Only treat screen as physical-px when the ratio is near DPR (fullscreen-ish
+                // 4K case). A merely narrowed window on a CSS-pixel screen must not divide.
+                if (dpr >= 1.5 && sw > 0 && w > 0) {
+                    var ratio = sw / w;
+                    if (ratio >= dpr * 0.85 && ratio <= dpr * 1.2) {
+                        sw = Math.round(sw / dpr);
+                        sh = Math.round(sh / dpr);
+                    }
                 }
                 return { sw: sw, sh: sh, dpr: dpr };
             }
@@ -62,20 +67,20 @@
                 var h = window.innerHeight || 0;
                 var aspect = h > 0 ? (w / h) : 0;
                 var landscape = aspect >= 1.35;
-                var force = queryFlag('tv') || queryFlag('tvdebug');
+                var force = queryFlag('tv'); // ?tvdebug=1 only shows the chip; does not force mode
                 var tvUa = isTvUa();
                 var physicalLong = Math.max(s.sw, s.sh);
                 var fillW = s.sw ? (w / s.sw) : 1;
                 var fillH = s.sh ? (h / s.sh) : 1;
                 var mostlyFullscreen = fillW >= 0.8 && fillH >= 0.75;
                 var wideBoard = landscape && w >= 800 && h >= 450;
-                var largeCss = w >= 1200 && h >= 700;
                 var quirkyNarrow = physicalLong >= 1600 && w > 0 && w < 1100 && (physicalLong / w) >= 1.3;
 
-                var tv = force || tvUa || quirkyNarrow ||
-                    (wideBoard && (mostlyFullscreen || largeCss || physicalLong >= 1600));
+                // Living-room packing: TV UA, explicit ?tv=1, quirky narrow CSS on a big
+                // panel, or a mostly-fullscreen wide board. Resized desktop panes stay out.
+                var tv = force || tvUa || quirkyNarrow || (wideBoard && mostlyFullscreen);
 
-                // Phone portrait / tiny windows stay out.
+                // Phone portrait / tiny windows stay out (unless explicitly forced).
                 if (!force && (!landscape || w < 800 || h < 420)) tv = false;
 
                 document.documentElement.classList.toggle('tv-mode', !!tv);
@@ -93,8 +98,7 @@
                     fillW: Math.round(fillW * 100) / 100,
                     fillH: Math.round(fillH * 100) / 100,
                     mostlyFullscreen: mostlyFullscreen,
-                    quirkyNarrow: quirkyNarrow,
-                    largeCss: largeCss
+                    quirkyNarrow: quirkyNarrow
                 };
                 renderTvDebug();
             }
@@ -937,12 +941,13 @@
                 flex-direction: row;
                 align-items: center;
                 justify-content: flex-start;
-                gap: clamp(12px, 1.2vw, 20px);
+                gap: clamp(10px, 1vw, 16px);
                 overflow: hidden;
+                min-width: 0;
                 padding: clamp(10px, 1.2vh, 18px) clamp(12px, 1.2vw, 18px) clamp(10px, 1.2vh, 18px) clamp(24px, 1.8vw, 36px);
             }
             .route-info {
-                flex: 1 1 auto;
+                flex: 1 1 42%;
                 min-width: 0;
                 flex-direction: column;
                 align-items: flex-start;
@@ -958,15 +963,18 @@
             }
             .eta-times {
                 width: auto;
-                flex: 0 0 auto;
+                flex: 1 1 52%;
+                min-width: 0;
                 max-width: none;
-                gap: clamp(8px, 0.8vw, 12px);
+                gap: clamp(6px, 0.7vw, 10px);
             }
             .badge {
-                flex: 0 0 auto;
-                min-width: 4.8em;
+                flex: 1 1 0;
+                min-width: 0;
                 white-space: nowrap;
-                padding: 0.4em 0.55em;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                padding: 0.4em 0.45em;
             }
             .board-foot {
                 margin-top: clamp(4px, 0.7vh, 10px);
@@ -1061,12 +1069,13 @@
             flex-direction: row;
             align-items: center;
             justify-content: flex-start;
-            gap: clamp(12px, 1.2vw, 18px);
+            gap: clamp(10px, 1vw, 16px);
+            min-width: 0;
             padding-left: clamp(24px, 1.8vw, 36px);
         }
         html.tv-mode .eta-card::before { width: clamp(10px, 0.7vw, 16px); }
         html.tv-mode .route-info {
-            flex: 1 1 auto;
+            flex: 1 1 42%;
             min-width: 0;
             flex-direction: column;
             align-items: flex-start;
@@ -1081,13 +1090,16 @@
         }
         html.tv-mode .eta-times {
             width: auto;
-            flex: 0 0 auto;
-            gap: clamp(8px, 0.8vw, 12px);
+            flex: 1 1 52%;
+            min-width: 0;
+            gap: clamp(6px, 0.7vw, 10px);
         }
         html.tv-mode .badge {
-            flex: 0 0 auto;
-            min-width: 4.8em;
+            flex: 1 1 0;
+            min-width: 0;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         html.tv-mode .bgm-btn {
             padding: clamp(10px, 1.2vh, 16px) clamp(14px, 1.2vw, 22px);
@@ -1220,7 +1232,7 @@
         const DIRECTION = 'O'; // 'O' 代表去程 (Outbound)，'I' 代表回程 (Inbound)
         const HKO_WEATHER = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php';
         const HKO_ICON = 'https://www.hko.gov.hk/images/HKOWxIconOutline/pic';
-        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv7';
+        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv7b';
 
         (function showBoardBuild() {
             const el = document.getElementById('board-build');
