@@ -6,39 +6,69 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
         /* Living-room / cinema TV bootstrap.
-           Some smart TVs report a phone-sized CSS viewport on a 4K panel, which collapses
-           the board into a skinny left column (see the failure photo). Force a 1920 layout
-           width when the physical screen is large, then mark html.tv-mode for 10-foot scale. */
+           Some smart TVs report a phone-sized CSS viewport on a large panel (failure photo).
+           Prefer device-width; only bump viewport once when CSS width is quirky-narrow on a
+           big physical screen. tv-mode requires a large panel + mostly-fullscreen window so
+           ordinary laptop/resized windows stay on the normal layout. */
         (function () {
-            var BUILD = '20261212-tv6';
+            var BUILD = '20261212-tv6b';
             window.__BOARD_BUILD__ = BUILD;
             document.documentElement.dataset.build = BUILD;
 
-            var sw = (window.screen && screen.width) || 0;
-            var sh = (window.screen && screen.height) || 0;
-            var physicalLong = Math.max(sw, sh);
-            var physicalBig = physicalLong >= 1800;
-            var viewportContent = physicalBig
-                ? 'width=1920, initial-scale=1'
-                : 'width=device-width, initial-scale=1.0';
-            document.write('<meta name="viewport" content="' + viewportContent + '">');
+            function screenSize() {
+                return {
+                    sw: (window.screen && screen.width) || 0,
+                    sh: (window.screen && screen.height) || 0
+                };
+            }
+
+            function maybeFixQuirkyViewport() {
+                var s = screenSize();
+                var physicalLong = Math.max(s.sw, s.sh);
+                var w = window.innerWidth || 0;
+                if (physicalLong < 1800 || w >= 1200) return;
+                if (sessionStorage.getItem('board-tv-viewport') === '1') return;
+                var meta = document.querySelector('meta[name="viewport"]');
+                if (!meta) return;
+                sessionStorage.setItem('board-tv-viewport', '1');
+                meta.setAttribute('content', 'width=1920, initial-scale=1');
+                location.reload();
+            }
 
             function applyTvMode() {
+                var s = screenSize();
                 var w = window.innerWidth || 0;
                 var h = window.innerHeight || 0;
-                var longEdge = Math.max(w, h, sw || w, sh || h);
-                var shortCss = Math.min(w, h);
+                var physicalLong = Math.max(s.sw, s.sh);
+                var physicalBig = physicalLong >= 1800;
                 var landscape = w >= h * 0.92;
-                var bigPanel = longEdge >= 1200 || physicalBig;
-                var tv = landscape && bigPanel && w >= 860 && shortCss >= 450;
+                if (!landscape || w < 900 || h < 520) {
+                    document.documentElement.classList.remove('tv-mode');
+                    return;
+                }
+
+                var fillW = s.sw ? (w / s.sw) : 1;
+                var fillH = s.sh ? (h / s.sh) : 1;
+                // Require a mostly-fullscreen window so resized desktop panes stay normal.
+                var mostlyFullscreen = fillW >= 0.88 && fillH >= 0.82;
+                var quirkyNarrow = physicalBig && w < 1200 && s.sw >= 1800 && (s.sw / Math.max(w, 1)) >= 1.35;
+                var largeCss = w >= 1280 && h >= 720;
+                var tv = (mostlyFullscreen && (physicalBig || largeCss)) || quirkyNarrow;
+
                 document.documentElement.classList.toggle('tv-mode', !!tv);
             }
+
+            maybeFixQuirkyViewport();
             applyTvMode();
             window.addEventListener('resize', applyTvMode);
             window.addEventListener('orientationchange', function () {
-                setTimeout(applyTvMode, 80);
+                setTimeout(function () {
+                    maybeFixQuirkyViewport();
+                    applyTvMode();
+                }, 80);
             });
         })();
     </script>
@@ -862,24 +892,22 @@
         }
 
         /*
-         * html.tv-mode: forced by JS when the physical screen is a big landscape panel.
-         * Overrides the mobile single-column path if a TV reports a quirky narrow CSS width.
+         * html.tv-mode: big living-room / cinema panel (mostly fullscreen).
+         * Sizes use px/vh only so they are not inflated by a raised root rem.
+         * Also overrides the mobile single-column path on quirky narrow CSS widths.
          */
-        html.tv-mode {
-            font-size: clamp(20px, 1.35vw + 1.5vh, 34px);
-        }
         html.tv-mode {
             --pad-x: clamp(12px, 1.3vw, 28px);
             --pad-y: clamp(8px, 1vh, 18px);
-            --clock-hm: clamp(5rem, 16vh, 11rem);
-            --clock-sec: clamp(1.8rem, 4.2vh, 4rem);
-            --clock-date: clamp(1.3rem, 2.9vh, 2.5rem);
-            --temp-size: clamp(3.6rem, 10vh, 7.2rem);
-            --route-size: clamp(3.2rem, 8vh, 6.2rem);
-            --badge-size: clamp(2.05rem, 5.2vh, 3.9rem);
-            --kicker-size: clamp(1.1rem, 2.5vh, 2rem);
-            --body-copy: clamp(1.3rem, 3.1vh, 2.45rem);
-            --chip-size: clamp(1.1rem, 2.5vh, 1.95rem);
+            --clock-hm: clamp(72px, 16vh, 176px);
+            --clock-sec: clamp(28px, 4.2vh, 64px);
+            --clock-date: clamp(22px, 2.9vh, 40px);
+            --temp-size: clamp(56px, 10vh, 116px);
+            --route-size: clamp(48px, 8vh, 100px);
+            --badge-size: clamp(30px, 5.2vh, 62px);
+            --kicker-size: clamp(18px, 2.5vh, 32px);
+            --body-copy: clamp(22px, 3.1vh, 40px);
+            --chip-size: clamp(18px, 2.5vh, 30px);
         }
         html.tv-mode body,
         html.tv-mode body:has(.forecast-panel) {
@@ -916,6 +944,19 @@
             min-height: 0;
         }
         html.tv-mode .forecast-panel { overflow: hidden; }
+        /* Undo mobile unclamped forecast text when TV mode re-enables two columns */
+        html.tv-mode .forecast-desc,
+        html.tv-mode .forecast-situation,
+        html.tv-mode .forecast-outlook,
+        html.tv-mode .forecast-extra {
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        html.tv-mode .forecast-desc { -webkit-line-clamp: 4; }
+        html.tv-mode .forecast-situation,
+        html.tv-mode .forecast-outlook,
+        html.tv-mode .forecast-extra { -webkit-line-clamp: 2; }
         html.tv-mode .ahead-row {
             grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
             flex: 1 1 auto;
@@ -946,7 +987,7 @@
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            font-size: clamp(1.15rem, 2.5vh, 2.05rem);
+            font-size: clamp(20px, 2.5vh, 34px);
         }
         html.tv-mode .eta-times {
             width: auto;
@@ -960,17 +1001,17 @@
         }
         html.tv-mode .bgm-btn {
             padding: clamp(10px, 1.1vh, 16px) clamp(14px, 1.2vw, 22px);
-            font-size: clamp(1rem, 2.2vh, 1.55rem);
+            font-size: clamp(16px, 2.2vh, 24px);
         }
 
-        /* 720p-class TV CSS viewports: keep all three bus cards on-screen */
-        @media (max-height: 780px) and (min-width: 1100px) {
+        /* Short TV CSS heights: keep all three bus cards on-screen for any tv-mode width */
+        @media (max-height: 780px) {
             html.tv-mode {
-                --clock-hm: clamp(4.2rem, 13vh, 7.5rem);
-                --temp-size: clamp(3rem, 8vh, 5.2rem);
-                --route-size: clamp(2.6rem, 6.5vh, 4.4rem);
-                --badge-size: clamp(1.7rem, 4.2vh, 2.8rem);
-                --body-copy: clamp(1.1rem, 2.4vh, 1.7rem);
+                --clock-hm: clamp(64px, 13vh, 120px);
+                --temp-size: clamp(48px, 8vh, 84px);
+                --route-size: clamp(40px, 6.5vh, 72px);
+                --badge-size: clamp(26px, 4.2vh, 46px);
+                --body-copy: clamp(18px, 2.4vh, 28px);
             }
             html.tv-mode .forecast-situation,
             html.tv-mode .forecast-outlook,
@@ -988,7 +1029,6 @@
                 --badge-size: clamp(1.15rem, 3.2vh, 1.55rem);
             }
             .ahead-weather, .ahead-psr { font-size: 0.92rem; }
-            html.tv-mode { font-size: 16px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -1076,7 +1116,7 @@
         const DIRECTION = 'O'; // 'O' 代表去程 (Outbound)，'I' 代表回程 (Inbound)
         const HKO_WEATHER = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php';
         const HKO_ICON = 'https://www.hko.gov.hk/images/HKOWxIconOutline/pic';
-        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv6';
+        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv6b';
 
         (function showBoardBuild() {
             const el = document.getElementById('board-build');
