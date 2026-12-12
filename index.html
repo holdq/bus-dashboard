@@ -8,28 +8,46 @@
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
-        /* Living-room / cinema TV bootstrap.
-           Some smart TVs report a phone-sized CSS viewport on a large panel (failure photo).
-           Prefer device-width; only bump viewport once when CSS width is quirky-narrow on a
-           big physical screen. tv-mode requires a large panel + mostly-fullscreen window so
-           ordinary laptop/resized windows stay on the normal layout. */
+        /* Living-room / cinema TV bootstrap (tv7).
+           Bug: comparing innerWidth to raw screen.width breaks on 4K (DPR=2 → fill=0.5),
+           so tv-mode never engaged and some TVs stayed on the mobile single-column path.
+           Normalize screen to CSS px, detect TV UAs, allow ?tv=1, and expose ?tvdebug=1. */
         (function () {
-            var BUILD = '20261212-tv6b';
+            var BUILD = '20261212-tv7';
             window.__BOARD_BUILD__ = BUILD;
             document.documentElement.dataset.build = BUILD;
 
-            function screenSize() {
-                return {
-                    sw: (window.screen && screen.width) || 0,
-                    sh: (window.screen && screen.height) || 0
-                };
+            function cssScreen() {
+                var dpr = window.devicePixelRatio || 1;
+                var sw = (window.screen && screen.width) || 0;
+                var sh = (window.screen && screen.height) || 0;
+                // If screen reports physical px (~2× window), normalize to CSS px.
+                if (sw > 0 && (window.innerWidth || 0) > 0 && sw / window.innerWidth >= 1.6) {
+                    sw = Math.round(sw / dpr);
+                    sh = Math.round(sh / dpr);
+                }
+                return { sw: sw, sh: sh, dpr: dpr };
+            }
+
+            function isTvUa() {
+                var ua = navigator.userAgent || '';
+                return /SmartTV|Smart-TV|GoogleTV|AppleTV|Web0S|WebOS|Tizen|BRAVIA|Viera|NetCast|HbbTV|TV Safari|CrKey|AFT|MiBOX|SHIELD|Xbox|PlayStation/i.test(ua);
+            }
+
+            function queryFlag(name) {
+                try {
+                    return new URLSearchParams(location.search).has(name);
+                } catch (e) {
+                    return false;
+                }
             }
 
             function maybeFixQuirkyViewport() {
-                var s = screenSize();
-                var physicalLong = Math.max(s.sw, s.sh);
+                var s = cssScreen();
                 var w = window.innerWidth || 0;
-                if (physicalLong < 1800 || w >= 1200) return;
+                var physicalLong = Math.max(s.sw, s.sh);
+                // Only rewrite viewport when CSS width is phone-like on a large CSS screen.
+                if (physicalLong < 1600 || w >= 1100) return;
                 if (sessionStorage.getItem('board-tv-viewport') === '1') return;
                 var meta = document.querySelector('meta[name="viewport"]');
                 if (!meta) return;
@@ -39,26 +57,69 @@
             }
 
             function applyTvMode() {
-                var s = screenSize();
+                var s = cssScreen();
                 var w = window.innerWidth || 0;
                 var h = window.innerHeight || 0;
+                var aspect = h > 0 ? (w / h) : 0;
+                var landscape = aspect >= 1.35;
+                var force = queryFlag('tv') || queryFlag('tvdebug');
+                var tvUa = isTvUa();
                 var physicalLong = Math.max(s.sw, s.sh);
-                var physicalBig = physicalLong >= 1800;
-                var landscape = w >= h * 0.92;
-                if (!landscape || w < 900 || h < 520) {
-                    document.documentElement.classList.remove('tv-mode');
-                    return;
-                }
-
                 var fillW = s.sw ? (w / s.sw) : 1;
                 var fillH = s.sh ? (h / s.sh) : 1;
-                // Require a mostly-fullscreen window so resized desktop panes stay normal.
-                var mostlyFullscreen = fillW >= 0.88 && fillH >= 0.82;
-                var quirkyNarrow = physicalBig && w < 1200 && s.sw >= 1800 && (s.sw / Math.max(w, 1)) >= 1.35;
-                var largeCss = w >= 1280 && h >= 720;
-                var tv = (mostlyFullscreen && (physicalBig || largeCss)) || quirkyNarrow;
+                var mostlyFullscreen = fillW >= 0.8 && fillH >= 0.75;
+                var wideBoard = landscape && w >= 800 && h >= 450;
+                var largeCss = w >= 1200 && h >= 700;
+                var quirkyNarrow = physicalLong >= 1600 && w > 0 && w < 1100 && (physicalLong / w) >= 1.3;
+
+                var tv = force || tvUa || quirkyNarrow ||
+                    (wideBoard && (mostlyFullscreen || largeCss || physicalLong >= 1600));
+
+                // Phone portrait / tiny windows stay out.
+                if (!force && (!landscape || w < 800 || h < 420)) tv = false;
 
                 document.documentElement.classList.toggle('tv-mode', !!tv);
+                window.__BOARD_TV_DEBUG__ = {
+                    build: BUILD,
+                    tvMode: !!tv,
+                    force: force,
+                    tvUa: tvUa,
+                    w: w,
+                    h: h,
+                    sw: s.sw,
+                    sh: s.sh,
+                    dpr: s.dpr,
+                    aspect: Math.round(aspect * 100) / 100,
+                    fillW: Math.round(fillW * 100) / 100,
+                    fillH: Math.round(fillH * 100) / 100,
+                    mostlyFullscreen: mostlyFullscreen,
+                    quirkyNarrow: quirkyNarrow,
+                    largeCss: largeCss
+                };
+                renderTvDebug();
+            }
+
+            function renderTvDebug() {
+                if (!queryFlag('tvdebug')) return;
+                var info = window.__BOARD_TV_DEBUG__ || {};
+                var el = document.getElementById('tv-debug');
+                if (!el) {
+                    el = document.createElement('div');
+                    el.id = 'tv-debug';
+                    el.setAttribute('role', 'status');
+                    document.documentElement.appendChild(el);
+                }
+                el.hidden = false;
+                el.textContent = [
+                    info.build,
+                    'tv-mode:' + (info.tvMode ? 'ON' : 'OFF'),
+                    info.w + 'x' + info.h,
+                    'screen ' + info.sw + 'x' + info.sh,
+                    'dpr ' + info.dpr,
+                    'fill ' + info.fillW + '/' + info.fillH,
+                    info.tvUa ? 'UA:TV' : 'UA:web',
+                    info.force ? 'forced' : ''
+                ].filter(Boolean).join(' · ');
             }
 
             maybeFixQuirkyViewport();
@@ -70,6 +131,7 @@
                     applyTvMode();
                 }, 80);
             });
+            document.addEventListener('DOMContentLoaded', renderTvDebug);
         })();
     </script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%237ec8f5'/><circle cx='12' cy='4' r='2.4' fill='%23ffd23f'/><rect x='2' y='7' width='12' height='6' rx='1.4' fill='%23e23d3d'/></svg>">
@@ -700,7 +762,8 @@
             clip: rect(0 0 0 0);
         }
 
-        @media (max-width: 980px) {
+        /* Phones only — do NOT apply to wide landscape TV CSS viewports (failure photo). */
+        @media (max-width: 980px) and (max-aspect-ratio: 5/4) {
             :root {
                 --clock-hm: clamp(3.6rem, 16vw, 5.4rem);
                 --clock-sec: clamp(1.35rem, 5vw, 2rem);
@@ -763,7 +826,7 @@
             .bgm-controls { margin-left: 0; }
         }
 
-        @media (max-width: 980px) and (min-width: 640px) {
+        @media (max-width: 980px) and (max-aspect-ratio: 5/4) and (min-width: 640px) {
             .ahead-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .eta-card { flex-direction: row; align-items: center; justify-content: space-between; }
             .eta-times { width: auto; flex: 0 0 auto; }
@@ -787,71 +850,103 @@
             html.tv-mode .eta-card { min-height: clamp(96px, 14vh, 180px); }
         }
 
+        #tv-debug {
+            position: fixed;
+            left: 12px;
+            bottom: 12px;
+            z-index: 9999;
+            max-width: min(92vw, 1100px);
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(22, 50, 79, 0.92);
+            color: #fff8e8;
+            font: 700 14px/1.35 "Segoe UI", sans-serif;
+            letter-spacing: 0.02em;
+            pointer-events: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        }
+
         /*
-         * Living-room / cinema board (10-foot UI).
-         * Many smart TVs report only ~1280×720 or ~1920×1080 CSS px on a 72" panel.
-         * Also mirrored by html.tv-mode (JS uses screen.width so odd viewports still scale).
+         * Living-room / cinema board — radical 10-foot UI at ~1920 CSS px.
+         * Starts at 800×450 wide landscape so quirky TV viewports never fall into the
+         * phone single-column path (skinny left stack + empty right).
          */
-        @media (min-width: 1100px) and (min-height: 650px) and (min-aspect-ratio: 14/9) {
+        @media (min-width: 800px) and (min-height: 500px) and (min-aspect-ratio: 14/9) {
             :root {
-                --pad-x: clamp(14px, 1.5vw, 36px);
-                --pad-y: clamp(10px, 1.2vh, 22px);
-                --clock-hm: clamp(5.8rem, 14.5vh, 12rem);
-                --clock-sec: clamp(2rem, 4.2vh, 4.2rem);
-                --clock-date: clamp(1.45rem, 2.8vh, 2.6rem);
-                --temp-size: clamp(3.8rem, 9vh, 7.2rem);
-                --route-size: clamp(3.4rem, 7.2vh, 6.2rem);
-                --badge-size: clamp(2.1rem, 4.6vh, 3.8rem);
-                --kicker-size: clamp(1.2rem, 2.4vh, 2rem);
-                --body-copy: clamp(1.35rem, 2.8vh, 2.4rem);
-                --chip-size: clamp(1.15rem, 2.3vh, 1.9rem);
+                --pad-x: clamp(10px, 1.1vw, 22px);
+                --pad-y: clamp(6px, 0.9vh, 14px);
+                --clock-hm: clamp(96px, 20vh, 230px);
+                --clock-sec: clamp(36px, 5.5vh, 72px);
+                --clock-date: clamp(26px, 3.2vh, 44px);
+                --temp-size: clamp(72px, 12vh, 150px);
+                --route-size: clamp(64px, 10vh, 130px);
+                --badge-size: clamp(40px, 6.5vh, 84px);
+                --kicker-size: clamp(22px, 2.8vh, 36px);
+                --body-copy: clamp(26px, 3.5vh, 46px);
+                --chip-size: clamp(22px, 2.8vh, 34px);
             }
             .header {
+                display: grid;
+                grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+                align-items: center;
+                gap: clamp(12px, 1.4vw, 28px);
                 flex-wrap: nowrap;
-                padding: clamp(8px, 1vh, 16px) clamp(12px, 1.3vw, 22px);
+                padding: clamp(8px, 1vh, 14px) clamp(12px, 1.2vw, 20px);
+            }
+            .weather-container {
+                max-width: none;
+                width: 100%;
+                justify-self: end;
             }
             .board-columns {
-                grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-                gap: clamp(10px, 1.2vw, 22px);
-                margin-top: clamp(8px, 1vh, 16px);
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: clamp(8px, 1vw, 16px);
+                margin-top: clamp(6px, 0.8vh, 12px);
             }
-            .weather-container { max-width: min(48vw, 54rem); }
             .forecast-panel {
-                gap: clamp(6px, 0.8vh, 12px);
-                padding: clamp(12px, 1.4vh, 20px) clamp(14px, 1.3vw, 22px);
+                gap: clamp(4px, 0.7vh, 10px);
+                padding: clamp(10px, 1.2vh, 16px) clamp(12px, 1.1vw, 18px);
             }
-            .forecast-desc { -webkit-line-clamp: 5; line-height: 1.38; }
+            .forecast-title { font-size: clamp(22px, 2.8vh, 36px); }
+            .forecast-period { font-size: clamp(18px, 2.3vh, 30px); }
+            .forecast-desc { -webkit-line-clamp: 3; line-height: 1.32; }
             .forecast-situation, .forecast-outlook, .forecast-extra {
-                -webkit-line-clamp: 3;
-                line-height: 1.35;
+                -webkit-line-clamp: 2;
+                line-height: 1.3;
             }
             .ahead-row {
-                gap: clamp(10px, 1vw, 16px);
+                gap: clamp(8px, 0.9vw, 14px);
                 margin-top: auto;
             }
             .ahead-card {
                 justify-content: space-evenly;
-                padding: clamp(12px, 1.5vh, 20px) clamp(10px, 1vw, 16px);
+                padding: clamp(10px, 1.3vh, 18px) clamp(10px, 1vw, 14px);
             }
+            .ahead-day { font-size: clamp(18px, 2.4vh, 30px); }
+            .ahead-temp { font-size: clamp(28px, 3.8vh, 48px); }
+            .ahead-weather, .ahead-psr { font-size: clamp(18px, 2.4vh, 30px); }
+            .ahead-day img { width: clamp(36px, 4vh, 56px); height: clamp(36px, 4vh, 56px); }
+            .wx-icon { width: clamp(64px, 8vh, 110px); height: clamp(64px, 8vh, 110px); }
             .eta-container {
-                gap: clamp(8px, 1vh, 14px);
-                padding: clamp(10px, 1.2vh, 16px);
+                gap: clamp(6px, 0.9vh, 12px);
+                padding: clamp(8px, 1vh, 14px);
             }
+            .stop-title { font-size: clamp(22px, 2.8vh, 36px); }
             .eta-card {
-                min-height: clamp(110px, 15vh, 210px);
+                min-height: clamp(110px, 16vh, 220px);
                 flex-direction: row;
                 align-items: center;
                 justify-content: flex-start;
-                gap: clamp(12px, 1.2vw, 22px);
+                gap: clamp(12px, 1.2vw, 20px);
                 overflow: hidden;
-                padding-left: clamp(22px, 1.8vw, 34px);
+                padding: clamp(10px, 1.2vh, 18px) clamp(12px, 1.2vw, 18px) clamp(10px, 1.2vh, 18px) clamp(24px, 1.8vw, 36px);
             }
             .route-info {
                 flex: 1 1 auto;
                 min-width: 0;
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 0.15em;
+                gap: 0.12em;
             }
             .dest {
                 white-space: normal;
@@ -859,81 +954,79 @@
                 -webkit-line-clamp: 2;
                 -webkit-box-orient: vertical;
                 overflow: hidden;
-                font-size: clamp(1.25rem, 2.6vh, 2.2rem);
+                font-size: clamp(24px, 3vh, 40px);
             }
             .eta-times {
                 width: auto;
                 flex: 0 0 auto;
                 max-width: none;
-                gap: clamp(8px, 0.8vw, 14px);
+                gap: clamp(8px, 0.8vw, 12px);
             }
             .badge {
                 flex: 0 0 auto;
-                min-width: 4.6em;
+                min-width: 4.8em;
                 white-space: nowrap;
-                padding: 0.38em 0.5em;
+                padding: 0.4em 0.55em;
             }
-            .board-foot { margin-top: clamp(6px, 0.9vh, 12px); }
-        }
-
-        /* True 4K CSS viewport */
-        @media (min-width: 2500px) and (min-height: 1200px) {
-            :root {
-                --clock-hm: clamp(8rem, 16vh, 14rem);
-                --clock-sec: clamp(2.4rem, 4.5vh, 5rem);
-                --clock-date: clamp(1.7rem, 3vh, 3rem);
-                --temp-size: clamp(5rem, 10vh, 8.5rem);
-                --route-size: clamp(4.4rem, 8vh, 7.2rem);
-                --badge-size: clamp(2.5rem, 5vh, 4.2rem);
-                --kicker-size: clamp(1.4rem, 2.6vh, 2.3rem);
-                --body-copy: clamp(1.55rem, 3vh, 2.7rem);
-                --chip-size: clamp(1.3rem, 2.5vh, 2.15rem);
+            .board-foot {
+                margin-top: clamp(4px, 0.7vh, 10px);
+                font-size: clamp(16px, 2vh, 26px);
+            }
+            .bgm-btn {
+                padding: clamp(10px, 1.2vh, 16px) clamp(14px, 1.2vw, 22px);
+                font-size: clamp(18px, 2.3vh, 28px);
+            }
+            .minute-track {
+                width: min(100%, clamp(280px, 32vw, 560px));
+                height: clamp(10px, 1.1vh, 16px);
             }
         }
 
         /*
-         * html.tv-mode: big living-room / cinema panel (mostly fullscreen).
-         * Sizes use px/vh only so they are not inflated by a raised root rem.
-         * Also overrides the mobile single-column path on quirky narrow CSS widths.
+         * html.tv-mode: forced living-room packing (JS / UA / ?tv=1).
+         * Always two columns; sizes in px/vh for couch distance on 72" panels.
          */
         html.tv-mode {
-            --pad-x: clamp(12px, 1.3vw, 28px);
-            --pad-y: clamp(8px, 1vh, 18px);
-            --clock-hm: clamp(72px, 16vh, 176px);
-            --clock-sec: clamp(28px, 4.2vh, 64px);
-            --clock-date: clamp(22px, 2.9vh, 40px);
-            --temp-size: clamp(56px, 10vh, 116px);
-            --route-size: clamp(48px, 8vh, 100px);
-            --badge-size: clamp(30px, 5.2vh, 62px);
-            --kicker-size: clamp(18px, 2.5vh, 32px);
-            --body-copy: clamp(22px, 3.1vh, 40px);
-            --chip-size: clamp(18px, 2.5vh, 30px);
+            --pad-x: clamp(10px, 1.1vw, 20px);
+            --pad-y: clamp(6px, 0.85vh, 12px);
+            --clock-hm: clamp(100px, 21vh, 240px);
+            --clock-sec: clamp(38px, 5.8vh, 76px);
+            --clock-date: clamp(28px, 3.4vh, 46px);
+            --temp-size: clamp(78px, 13vh, 160px);
+            --route-size: clamp(68px, 10.5vh, 136px);
+            --badge-size: clamp(44px, 7vh, 88px);
+            --kicker-size: clamp(24px, 3vh, 38px);
+            --body-copy: clamp(28px, 3.7vh, 48px);
+            --chip-size: clamp(24px, 3vh, 36px);
         }
         html.tv-mode body,
         html.tv-mode body:has(.forecast-panel) {
             overflow: hidden;
             height: 100vh;
             min-height: 100vh;
-            padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.65);
+            padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.55);
         }
         html.tv-mode .header {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
             flex-wrap: nowrap !important;
             align-items: center;
+            gap: clamp(12px, 1.4vw, 24px);
         }
         html.tv-mode .weather-container {
             align-items: flex-end !important;
             text-align: right !important;
-            max-width: min(48vw, 54rem);
-            width: auto;
+            max-width: none !important;
+            width: 100%;
         }
         html.tv-mode .weather-now,
         html.tv-mode .weather-meta,
         html.tv-mode .warning-row { justify-content: flex-end !important; }
         html.tv-mode .board-columns {
-            grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr) !important;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
             flex: 1 1 auto !important;
-            gap: clamp(10px, 1.2vw, 20px);
-            margin-top: clamp(8px, 1vh, 14px);
+            gap: clamp(8px, 1vw, 14px);
+            margin-top: clamp(6px, 0.8vh, 10px);
         }
         html.tv-mode .weather-column {
             order: 0 !important;
@@ -944,7 +1037,6 @@
             min-height: 0;
         }
         html.tv-mode .forecast-panel { overflow: hidden; }
-        /* Undo mobile unclamped forecast text when TV mode re-enables two columns */
         html.tv-mode .forecast-desc,
         html.tv-mode .forecast-situation,
         html.tv-mode .forecast-outlook,
@@ -953,7 +1045,7 @@
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
-        html.tv-mode .forecast-desc { -webkit-line-clamp: 4; }
+        html.tv-mode .forecast-desc { -webkit-line-clamp: 3; }
         html.tv-mode .forecast-situation,
         html.tv-mode .forecast-outlook,
         html.tv-mode .forecast-extra { -webkit-line-clamp: 2; }
@@ -965,16 +1057,14 @@
         html.tv-mode .eta-list { flex: 1 1 auto; min-height: 0; }
         html.tv-mode .eta-card {
             flex: 1 1 0 !important;
-            min-height: clamp(100px, 14.5vh, 200px);
+            min-height: clamp(112px, 16.5vh, 230px);
             flex-direction: row;
             align-items: center;
             justify-content: flex-start;
-            gap: clamp(12px, 1.2vw, 20px);
-            padding-left: clamp(22px, 1.8vw, 34px);
+            gap: clamp(12px, 1.2vw, 18px);
+            padding-left: clamp(24px, 1.8vw, 36px);
         }
-        html.tv-mode .eta-card::before {
-            width: clamp(10px, 0.7vw, 16px);
-        }
+        html.tv-mode .eta-card::before { width: clamp(10px, 0.7vw, 16px); }
         html.tv-mode .route-info {
             flex: 1 1 auto;
             min-width: 0;
@@ -987,7 +1077,7 @@
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-            font-size: clamp(20px, 2.5vh, 34px);
+            font-size: clamp(26px, 3.2vh, 42px);
         }
         html.tv-mode .eta-times {
             width: auto;
@@ -996,22 +1086,36 @@
         }
         html.tv-mode .badge {
             flex: 0 0 auto;
-            min-width: 4.4em;
+            min-width: 4.8em;
             white-space: nowrap;
         }
         html.tv-mode .bgm-btn {
-            padding: clamp(10px, 1.1vh, 16px) clamp(14px, 1.2vw, 22px);
-            font-size: clamp(16px, 2.2vh, 24px);
+            padding: clamp(10px, 1.2vh, 16px) clamp(14px, 1.2vw, 22px);
+            font-size: clamp(18px, 2.4vh, 28px);
         }
 
-        /* Short TV CSS heights: keep all three bus cards on-screen for any tv-mode width */
+        @media (max-height: 780px) and (min-aspect-ratio: 14/9) {
+            :root {
+                --clock-hm: clamp(72px, 16vh, 150px);
+                --temp-size: clamp(56px, 10vh, 100px);
+                --route-size: clamp(48px, 8vh, 88px);
+                --badge-size: clamp(32px, 5.2vh, 56px);
+                --body-copy: clamp(20px, 2.8vh, 32px);
+            }
+            .forecast-situation, .forecast-outlook, .forecast-extra { display: none !important; }
+            .forecast-desc { -webkit-line-clamp: 2; }
+            .ahead-psr { display: none; }
+            .weather-updated { display: none; }
+            .eta-card { min-height: clamp(88px, 14vh, 140px); }
+        }
+
         @media (max-height: 780px) {
             html.tv-mode {
-                --clock-hm: clamp(64px, 13vh, 120px);
-                --temp-size: clamp(48px, 8vh, 84px);
-                --route-size: clamp(40px, 6.5vh, 72px);
-                --badge-size: clamp(26px, 4.2vh, 46px);
-                --body-copy: clamp(18px, 2.4vh, 28px);
+                --clock-hm: clamp(72px, 16vh, 150px);
+                --temp-size: clamp(56px, 10vh, 100px);
+                --route-size: clamp(48px, 8vh, 88px);
+                --badge-size: clamp(32px, 5.2vh, 56px);
+                --body-copy: clamp(20px, 2.8vh, 32px);
             }
             html.tv-mode .forecast-situation,
             html.tv-mode .forecast-outlook,
@@ -1019,11 +1123,11 @@
             html.tv-mode .forecast-desc { -webkit-line-clamp: 2; }
             html.tv-mode .ahead-psr { display: none; }
             html.tv-mode .ahead-card { padding: 8px 10px; }
-            html.tv-mode .eta-card { min-height: clamp(84px, 13vh, 130px); }
+            html.tv-mode .eta-card { min-height: clamp(88px, 14vh, 140px); }
             html.tv-mode .weather-updated { display: none; }
         }
 
-        @media (max-height: 640px) and (min-width: 981px) {
+        @media (max-height: 640px) and (min-width: 981px) and (max-aspect-ratio: 5/4) {
             :root {
                 --clock-hm: clamp(3.4rem, 12vh, 5.2rem);
                 --badge-size: clamp(1.15rem, 3.2vh, 1.55rem);
@@ -1116,7 +1220,7 @@
         const DIRECTION = 'O'; // 'O' 代表去程 (Outbound)，'I' 代表回程 (Inbound)
         const HKO_WEATHER = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php';
         const HKO_ICON = 'https://www.hko.gov.hk/images/HKOWxIconOutline/pic';
-        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv6b';
+        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv7';
 
         (function showBoardBuild() {
             const el = document.getElementById('board-build');
