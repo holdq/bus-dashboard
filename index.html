@@ -24,12 +24,22 @@
             --arrive-ink: #3d2a00;
             --warn: #c2410c;
             --warn-bg: #fff1e8;
-            --pad-x: clamp(18px, 3vw, 48px);
-            --pad-y: clamp(14px, 2.4vh, 28px);
+            --pad-x: clamp(18px, 2.4vw, 56px);
+            --pad-y: clamp(14px, 2vh, 36px);
+            --clock-hm: clamp(4.6rem, 9.5vw + 2vh, 12.5rem);
+            --clock-sec: clamp(1.5rem, 2.4vw + 0.8vh, 4rem);
+            --clock-date: clamp(1.15rem, 1.5vw + 0.5vh, 2.35rem);
+            --temp-size: clamp(3rem, 5vw + 1.2vh, 7rem);
+            --route-size: clamp(2.3rem, 3.2vw + 1vh, 5.6rem);
+            --badge-size: clamp(1.35rem, 1.8vw + 0.8vh, 3.2rem);
+            --kicker-size: clamp(0.95rem, 1.05vw + 0.35vh, 1.85rem);
+            --body-copy: clamp(1.05rem, 1.15vw + 0.35vh, 2.1rem);
+            --chip-size: clamp(0.95rem, 1vw + 0.3vh, 1.7rem);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        html { height: 100%; font-size: 100%; }
         html, body { height: 100%; }
 
         body {
@@ -55,10 +65,10 @@
             z-index: -2;
             pointer-events: none;
             background:
-                radial-gradient(circle at 94% 10%, #ffe27a 0 64px, rgba(255, 210, 63, 0.28) 65px 92px, transparent 93px),
-                radial-gradient(ellipse 180px 46px at 18% 16%, rgba(255, 255, 255, 0.92), transparent 70%),
-                radial-gradient(ellipse 120px 36px at 28% 18%, rgba(255, 255, 255, 0.86), transparent 70%),
-                radial-gradient(ellipse 150px 40px at 62% 10%, rgba(255, 255, 255, 0.8), transparent 72%),
+                radial-gradient(circle at 94% 10%, #ffe27a 0 clamp(48px, 4.2vw, 110px), rgba(255, 210, 63, 0.28) calc(clamp(48px, 4.2vw, 110px) + 1px) clamp(72px, 6vw, 160px), transparent calc(clamp(72px, 6vw, 160px) + 1px)),
+                radial-gradient(ellipse clamp(140px, 12vw, 280px) clamp(36px, 3.2vw, 72px) at 18% 16%, rgba(255, 255, 255, 0.92), transparent 70%),
+                radial-gradient(ellipse clamp(100px, 8vw, 200px) clamp(28px, 2.6vw, 56px) at 28% 18%, rgba(255, 255, 255, 0.86), transparent 70%),
+                radial-gradient(ellipse clamp(120px, 10vw, 240px) clamp(32px, 2.8vw, 64px) at 62% 10%, rgba(255, 255, 255, 0.8), transparent 72%),
                 linear-gradient(180deg, #9fd8f7 0%, var(--sky) 38%, #eaf8ff 68%, #dff6ea 100%);
         }
 
@@ -78,9 +88,9 @@
 
         .board-frame {
             position: fixed;
-            inset: 10px;
-            border: 3px solid rgba(255, 255, 255, 0.7);
-            border-radius: 22px;
+            inset: clamp(8px, 0.7vw, 18px);
+            border: clamp(2px, 0.18vw, 5px) solid rgba(255, 255, 255, 0.7);
+            border-radius: clamp(16px, 1.4vw, 32px);
             pointer-events: none;
             z-index: 2;
         }
@@ -89,14 +99,15 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: clamp(12px, 2vw, 28px);
-            flex-wrap: wrap;
-            padding: clamp(8px, 1.2vh, 14px) clamp(12px, 1.6vw, 22px) clamp(10px, 1.4vh, 16px);
+            gap: clamp(12px, 2vw, 40px);
+            flex-wrap: nowrap;
+            padding: clamp(10px, 1.4vh, 22px) clamp(14px, 1.8vw, 32px) clamp(12px, 1.6vh, 24px);
             background: var(--paper);
             border: 2px solid #ffffff;
-            border-radius: 20px;
-            box-shadow: 0 8px 0 rgba(22, 90, 130, 0.08);
+            border-radius: clamp(16px, 1.3vw, 28px);
+            box-shadow: 0 clamp(6px, 0.6vh, 12px) 0 rgba(22, 90, 130, 0.08);
             flex: 0 0 auto;
+            width: 100%;
         }
 
         .clock-container {
@@ -106,12 +117,12 @@
         .clock-kicker,
         .weather-kicker,
         .stop-kicker {
-            font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+            font-size: var(--kicker-size);
             letter-spacing: 0.12em;
             color: var(--sea);
             font-weight: 800;
         }
-        .clock-kicker { margin-bottom: 6px; }
+        .clock-kicker { margin-bottom: 0.35em; }
 
         .clock-container .time {
             display: flex;
@@ -122,13 +133,13 @@
             font-variant-numeric: tabular-nums;
         }
         .clock-container .time .hm {
-            font-size: clamp(4.6rem, 11.2vw, 8.4rem);
+            font-size: var(--clock-hm);
             font-weight: 800;
             letter-spacing: -0.045em;
             color: #12324c;
         }
         .clock-container .time .secs {
-            font-size: clamp(1.5rem, 3vw, 2.4rem);
+            font-size: var(--clock-sec);
             font-weight: 700;
             letter-spacing: 0.04em;
             color: var(--sea);
@@ -138,16 +149,16 @@
             animation: sec-tick 0.38s ease-out;
         }
         .clock-container .date {
-            font-size: clamp(1.15rem, 2vw, 1.55rem);
+            font-size: var(--clock-date);
             color: var(--ink-soft);
-            margin-top: clamp(6px, 1.1vh, 12px);
+            margin-top: clamp(6px, 1.1vh, 16px);
             font-weight: 700;
             letter-spacing: 0.02em;
         }
         .minute-track {
-            margin-top: clamp(8px, 1.2vh, 14px);
-            width: min(100%, 320px);
-            height: 10px;
+            margin-top: clamp(8px, 1.2vh, 18px);
+            width: min(100%, clamp(280px, 28vw, 520px));
+            height: clamp(10px, 0.9vh, 16px);
             border-radius: 999px;
             background: #e7f3fb;
             overflow: hidden;
@@ -163,11 +174,12 @@
         .board-columns {
             flex: 1 1 auto;
             min-height: 0;
-            margin-top: clamp(12px, 1.8vh, 20px);
+            margin-top: clamp(12px, 1.6vh, 28px);
             display: grid;
-            grid-template-columns: minmax(0, 1.72fr) minmax(300px, 0.78fr);
-            gap: clamp(12px, 1.6vw, 20px);
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+            gap: clamp(12px, 1.5vw, 28px);
             align-items: stretch;
+            width: 100%;
         }
 
         .weather-column {
@@ -175,7 +187,7 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: clamp(10px, 1.4vh, 14px);
+            gap: clamp(10px, 1.4vh, 18px);
             overflow: auto;
         }
 
@@ -184,14 +196,14 @@
             display: flex;
             flex-direction: column;
             align-items: flex-end;
-            gap: 0.2rem;
-            max-width: min(52vw, 36rem);
+            gap: 0.25rem;
+            max-width: min(46vw, 42rem);
             min-width: 0;
             flex: 0 1 auto;
         }
-        .weather-kicker { margin-bottom: 4px; }
+        .weather-kicker { margin-bottom: 0.2em; }
         .weather-container .temp {
-            font-size: clamp(3rem, 6.2vw, 4.8rem);
+            font-size: var(--temp-size);
             font-weight: 800;
             color: #d97706;
             line-height: 0.95;
@@ -203,7 +215,7 @@
         .weather-container .forecast-line,
         .weather-container .weather-forecast,
         .weather-container [class*="forecast"] {
-            font-size: clamp(1.08rem, 1.6vw, 1.35rem);
+            font-size: var(--body-copy);
             color: var(--ink-soft);
             line-height: 1.35;
             max-width: 100%;
@@ -218,16 +230,16 @@
             display: flex;
             justify-content: flex-end;
             align-items: center;
-            gap: 12px;
+            gap: clamp(10px, 1vw, 18px);
         }
         .wx-icon {
-            width: clamp(48px, 5vw, 72px);
-            height: clamp(48px, 5vw, 72px);
+            width: clamp(48px, 4.5vw + 1vh, 110px);
+            height: clamp(48px, 4.5vw + 1vh, 110px);
             object-fit: contain;
         }
         .weather-place,
         .weather-updated {
-            font-size: clamp(1rem, 1.4vw, 1.2rem);
+            font-size: clamp(1rem, 1.1vw + 0.3vh, 1.85rem);
             color: var(--ink-soft);
             font-weight: 650;
         }
@@ -236,7 +248,7 @@
             display: flex;
             justify-content: flex-end;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: clamp(8px, 0.7vw, 14px);
             margin-top: 6px;
         }
         .weather-chip,
@@ -244,9 +256,9 @@
             border: 2px solid #cfe6f4;
             background: #f3fbff;
             color: var(--ink);
-            border-radius: 10px;
-            padding: 4px 10px;
-            font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+            border-radius: clamp(10px, 0.7vw, 16px);
+            padding: clamp(4px, 0.5vh, 10px) clamp(10px, 0.9vw, 16px);
+            font-size: var(--chip-size);
             font-weight: 700;
             line-height: 1.35;
         }
@@ -264,18 +276,18 @@
             flex: 1 1 auto;
             min-height: 0;
             margin-top: 0;
-            padding: clamp(12px, 1.4vh, 16px) clamp(14px, 1.5vw, 18px);
+            padding: clamp(14px, 1.6vh, 28px) clamp(16px, 1.6vw, 28px);
             border: 0;
-            border-radius: 18px;
+            border-radius: clamp(16px, 1.2vw, 26px);
             background: var(--paper);
-            box-shadow: 0 8px 0 rgba(22, 90, 130, 0.08);
+            box-shadow: 0 clamp(6px, 0.6vh, 12px) 0 rgba(22, 90, 130, 0.08);
             max-height: none;
-            overflow: visible;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: clamp(8px, 1vh, 16px);
             align-items: stretch;
-            border-top: 8px solid #7ec8f5;
+            border-top: clamp(8px, 0.7vh, 14px) solid #7ec8f5;
         }
         .forecast-head {
             display: flex;
@@ -283,39 +295,42 @@
             align-items: baseline;
             gap: 12px;
             margin-bottom: 2px;
+            flex: 0 0 auto;
         }
         .forecast-title {
-            font-size: clamp(1.05rem, 1.4vw, 1.25rem);
+            font-size: clamp(1.1rem, 1.2vw + 0.35vh, 2rem);
             font-weight: 800;
             color: var(--sea);
             letter-spacing: 0.04em;
         }
         .forecast-period {
-            font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+            font-size: clamp(0.95rem, 1vw + 0.3vh, 1.7rem);
             color: var(--muted);
             font-weight: 700;
         }
         .forecast-desc {
-            font-size: clamp(1.15rem, 1.55vw, 1.42rem);
+            font-size: clamp(1.15rem, 1.25vw + 0.4vh, 2.25rem);
             line-height: 1.4;
             color: var(--ink);
             font-weight: 650;
             display: -webkit-box;
-            -webkit-line-clamp: 4;
+            -webkit-line-clamp: 5;
             -webkit-box-orient: vertical;
             overflow: hidden;
+            flex: 0 1 auto;
         }
         .forecast-situation,
         .forecast-outlook,
         .forecast-extra {
             margin-top: 2px;
-            font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+            font-size: clamp(1rem, 1.05vw + 0.3vh, 1.85rem);
             line-height: 1.35;
             color: var(--ink-soft);
             display: -webkit-box;
             -webkit-line-clamp: 3;
             -webkit-box-orient: vertical;
             overflow: hidden;
+            flex: 0 1 auto;
         }
         .forecast-situation strong,
         .forecast-outlook strong,
@@ -332,15 +347,23 @@
         .ahead-row {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
-            margin-top: 8px;
+            gap: clamp(10px, 1vw, 18px);
+            margin-top: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+            align-content: stretch;
         }
         .ahead-card {
             border: 2px solid #e3f0f8;
-            border-radius: 14px;
-            padding: 10px 12px;
+            border-radius: clamp(12px, 1vw, 20px);
+            padding: clamp(12px, 1.4vh, 22px) clamp(12px, 1.2vw, 20px);
             min-width: 0;
+            min-height: 0;
             background: #f7fcff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 0.15em;
         }
         .ahead-card:nth-child(1) { background: #fff8e4; border-color: #ffe08a; }
         .ahead-card:nth-child(2) { background: #eef8ff; border-color: #c5e6fa; }
@@ -351,14 +374,18 @@
             align-items: center;
             gap: 8px;
             color: var(--ink);
-            font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+            font-size: clamp(1rem, 1.05vw + 0.3vh, 1.75rem);
             font-weight: 800;
         }
-        .ahead-day img { width: 32px; height: 32px; object-fit: contain; }
+        .ahead-day img {
+            width: clamp(32px, 2.6vw + 0.6vh, 56px);
+            height: clamp(32px, 2.6vw + 0.6vh, 56px);
+            object-fit: contain;
+        }
         .ahead-temp {
             margin-top: 2px;
             color: #c2410c;
-            font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+            font-size: clamp(1.2rem, 1.4vw + 0.45vh, 2.5rem);
             font-weight: 800;
             font-variant-numeric: tabular-nums;
         }
@@ -366,7 +393,7 @@
         .ahead-psr {
             margin-top: 2px;
             color: var(--ink-soft);
-            font-size: clamp(1.02rem, 1.25vw, 1.2rem);
+            font-size: clamp(1.02rem, 1.1vw + 0.3vh, 1.9rem);
             line-height: 1.3;
             font-weight: 650;
         }
@@ -384,7 +411,7 @@
         .weather-container .weather-forecast,
         .weather-container [class*="forecast"] {
             color: var(--ink-soft);
-            font-size: clamp(1.05rem, 1.5vw, 1.28rem);
+            font-size: var(--body-copy);
             text-wrap: pretty;
             overflow-wrap: anywhere;
         }
@@ -396,11 +423,12 @@
             margin-top: 0;
             display: flex;
             flex-direction: column;
-            gap: clamp(8px, 1.2vh, 12px);
+            gap: clamp(10px, 1.3vh, 18px);
             background: rgba(255, 255, 255, 0.55);
-            border-radius: 20px;
-            padding: clamp(10px, 1.3vh, 14px);
-            padding-bottom: clamp(10px, 1.3vh, 14px);
+            border-radius: clamp(16px, 1.3vw, 28px);
+            padding: clamp(12px, 1.4vh, 22px);
+            padding-bottom: clamp(12px, 1.4vh, 22px);
+            width: 100%;
         }
         .stop-head {
             display: flex;
@@ -411,17 +439,17 @@
             padding: 2px 4px 0;
         }
         .stop-title {
-            font-size: clamp(1.02rem, 1.4vw, 1.22rem);
+            font-size: clamp(1.05rem, 1.15vw + 0.35vh, 2rem);
             color: var(--ink);
             font-weight: 800;
             letter-spacing: 0.02em;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: clamp(8px, 0.7vw, 14px);
         }
         .stop-mark {
-            width: 14px;
-            height: 14px;
+            width: clamp(14px, 1.1vw, 22px);
+            height: clamp(14px, 1.1vw, 22px);
             border-radius: 4px;
             background: var(--coral);
             flex: 0 0 auto;
@@ -436,23 +464,23 @@
             min-height: 0;
             display: flex;
             flex-direction: column;
-            gap: clamp(8px, 1.2vh, 12px);
+            gap: clamp(10px, 1.3vh, 18px);
         }
         .eta-card {
             flex: 1 1 0;
-            min-height: clamp(92px, 12vh, 150px);
+            min-height: clamp(100px, 14vh, 220px);
             background: var(--paper);
-            border-radius: 16px;
-            padding: clamp(10px, 1.3vh, 16px) clamp(12px, 1.2vw, 16px) clamp(10px, 1.3vh, 16px) clamp(16px, 1.4vw, 18px);
+            border-radius: clamp(14px, 1.1vw, 24px);
+            padding: clamp(12px, 1.5vh, 24px) clamp(14px, 1.4vw, 24px) clamp(12px, 1.5vh, 24px) clamp(18px, 1.6vw, 28px);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: stretch;
-            gap: 8px;
+            gap: clamp(8px, 1vh, 14px);
             border: 2px solid #e7f1f7;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 6px 0 rgba(22, 90, 130, 0.07);
+            box-shadow: 0 clamp(5px, 0.55vh, 10px) 0 rgba(22, 90, 130, 0.07);
         }
         .eta-card::before {
             content: "";
@@ -460,7 +488,7 @@
             left: 0;
             top: 0;
             bottom: 0;
-            width: 8px;
+            width: clamp(8px, 0.55vw, 14px);
             background: var(--coral);
         }
         .eta-card:nth-child(2)::before { background: #2b7de1; }
@@ -471,12 +499,12 @@
         .route-info {
             display: flex;
             align-items: baseline;
-            gap: 10px;
+            gap: clamp(10px, 1vw, 18px);
             min-width: 0;
             flex: 0 0 auto;
         }
         .route-no {
-            font-size: clamp(2.3rem, 3.6vw, 3.5rem);
+            font-size: var(--route-size);
             font-weight: 800;
             color: var(--coral);
             width: auto;
@@ -489,7 +517,7 @@
         .eta-card:nth-child(2) .route-no { color: #1d5fbf; }
         .eta-card:nth-child(3) .route-no { color: var(--leaf); }
         .dest {
-            font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+            font-size: clamp(1.1rem, 1.2vw + 0.35vh, 2.15rem);
             color: var(--ink-soft);
             font-weight: 700;
             white-space: nowrap;
@@ -499,7 +527,7 @@
         }
         .eta-times {
             display: flex;
-            gap: 8px;
+            gap: clamp(8px, 0.8vw, 14px);
             flex: 0 0 auto;
             align-items: stretch;
             width: 100%;
@@ -507,9 +535,9 @@
         .badge {
             background: var(--leaf-soft);
             border: 2px solid #b7e4c7;
-            padding: 0.28em 0.4em;
-            border-radius: 12px;
-            font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+            padding: 0.32em 0.45em;
+            border-radius: clamp(12px, 0.9vw, 18px);
+            font-size: var(--badge-size);
             font-weight: 800;
             color: #146c3a;
             font-variant-numeric: tabular-nums;
@@ -534,16 +562,17 @@
 
         .board-foot {
             flex: 0 0 auto;
-            margin-top: clamp(8px, 1.2vh, 12px);
+            margin-top: clamp(8px, 1.2vh, 18px);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: clamp(12px, 1.2vw, 20px);
             color: var(--ink-soft);
-            font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+            font-size: clamp(0.95rem, 1vw + 0.25vh, 1.65rem);
             font-weight: 700;
             letter-spacing: 0.04em;
             padding-right: 0;
+            width: 100%;
         }
         .board-foot span:last-child { letter-spacing: 0.04em; }
 
@@ -569,9 +598,9 @@
             background: #ffffff;
             color: var(--ink);
             border: 2px solid #9fd0ee;
-            border-radius: 12px;
-            padding: 8px 12px;
-            font-size: 0.92rem;
+            border-radius: clamp(10px, 0.8vw, 16px);
+            padding: clamp(8px, 0.9vh, 14px) clamp(12px, 1.1vw, 20px);
+            font-size: clamp(0.92rem, 0.95vw + 0.25vh, 1.55rem);
             font-weight: 800;
             line-height: 1.2;
             cursor: pointer;
@@ -597,6 +626,17 @@
         }
 
         @media (max-width: 980px) {
+            :root {
+                --clock-hm: clamp(3.6rem, 16vw, 5.4rem);
+                --clock-sec: clamp(1.35rem, 5vw, 2rem);
+                --clock-date: clamp(1.05rem, 3.6vw, 1.35rem);
+                --temp-size: clamp(2.6rem, 12vw, 3.8rem);
+                --route-size: clamp(2.1rem, 9vw, 3rem);
+                --badge-size: clamp(1.25rem, 5.2vw, 1.7rem);
+                --kicker-size: clamp(0.92rem, 3.2vw, 1.1rem);
+                --body-copy: clamp(1.02rem, 3.4vw, 1.2rem);
+                --chip-size: clamp(0.92rem, 3vw, 1.05rem);
+            }
             body, body:has(.forecast-panel) {
                 overflow: auto;
                 height: auto;
@@ -604,7 +644,10 @@
                 padding: 18px 14px 22px;
             }
             .board-frame { inset: 6px; border-radius: 16px; }
-            .header { align-items: flex-start; }
+            .header {
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
             .weather-container {
                 align-items: flex-start;
                 text-align: left;
@@ -625,7 +668,12 @@
             }
             .eta-list { flex: 0 0 auto; }
             .dest { white-space: normal; }
-            .ahead-row { grid-template-columns: 1fr; }
+            .ahead-row {
+                grid-template-columns: 1fr;
+                flex: 0 0 auto;
+                margin-top: 8px;
+            }
+            .forecast-panel { overflow: visible; }
             .forecast-desc, .forecast-situation, .forecast-outlook, .forecast-extra, .ahead-weather {
                 display: block;
                 -webkit-line-clamp: unset;
@@ -638,7 +686,6 @@
                 gap: 8px;
             }
             .bgm-controls { margin-left: 0; }
-            .clock-container .time .hm { font-size: clamp(3.6rem, 16vw, 5.4rem); }
         }
 
         @media (max-width: 980px) and (min-width: 640px) {
@@ -648,37 +695,109 @@
             .badge { flex: 0 0 auto; min-width: 5.2em; }
         }
 
+        /* Short laptop windows: tighten a bit, keep glanceable */
         @media (max-height: 860px) and (min-width: 981px) {
-            .clock-container .time .hm { font-size: clamp(4.2rem, 10vh, 6.4rem); }
-            .weather-container .temp { font-size: clamp(2.6rem, 6.4vh, 3.8rem); }
+            :root {
+                --clock-hm: clamp(4rem, 11vh, 7rem);
+                --temp-size: clamp(2.5rem, 7vh, 4.2rem);
+                --route-size: clamp(2rem, 5.8vh, 3.4rem);
+                --badge-size: clamp(1.25rem, 3.6vh, 2rem);
+            }
             .weather-updated { display: none; }
-            .forecast-panel { padding: 10px 12px; gap: 4px; }
-            .forecast-desc { -webkit-line-clamp: 2; font-size: clamp(1.02rem, 2.1vh, 1.2rem); }
-            .forecast-situation, .forecast-outlook, .forecast-extra { -webkit-line-clamp: 2; font-size: 0.98rem; }
-            .ahead-card { padding: 7px 8px; }
-            .ahead-weather, .ahead-psr { font-size: 0.95rem; line-height: 1.25; }
-            .ahead-day img { width: 26px; height: 26px; }
-            .eta-card { min-height: clamp(84px, 14vh, 128px); }
-            .route-no { font-size: clamp(2rem, 5.4vh, 3rem); }
-            .badge { font-size: clamp(1.25rem, 3.4vh, 1.75rem); }
+            .forecast-desc { -webkit-line-clamp: 3; }
+            .forecast-situation, .forecast-outlook, .forecast-extra { -webkit-line-clamp: 2; }
+            .eta-card { min-height: clamp(88px, 15vh, 150px); }
         }
 
-        @media (min-width: 1400px) and (min-height: 900px) {
-            .forecast-panel { gap: 10px; padding: 18px 20px; }
-            .forecast-title { font-size: 1.4rem; }
-            .forecast-period { font-size: 1.15rem; }
-            .forecast-desc { font-size: 1.55rem; -webkit-line-clamp: 6; line-height: 1.45; }
-            .forecast-situation, .forecast-outlook, .forecast-extra { font-size: 1.28rem; -webkit-line-clamp: 4; line-height: 1.4; }
-            .ahead-card { padding: 16px; }
-            .ahead-day { font-size: 1.2rem; }
-            .ahead-temp { font-size: 1.7rem; }
-            .ahead-weather, .ahead-psr { font-size: 1.22rem; line-height: 1.35; }
-            .weather-chip, .warning-badge { font-size: 1.12rem; padding: 5px 11px; }
-            .weather-place, .weather-updated, .weather-container .desc { font-size: 1.28rem; }
+        /* Living-room TV / large display: keep scaling for couch distance.
+           Many 4K TVs report ~1920 CSS px, so trigger from 1600×900 up. */
+        @media (min-width: 1600px) and (min-height: 900px) {
+            :root {
+                --pad-x: clamp(28px, 2.4vw, 72px);
+                --pad-y: clamp(18px, 2vh, 44px);
+                --clock-hm: clamp(7rem, 9vw + 3.2vh, 15rem);
+                --clock-sec: clamp(2.2rem, 2.4vw + 1.1vh, 4.8rem);
+                --clock-date: clamp(1.55rem, 1.4vw + 0.65vh, 2.8rem);
+                --temp-size: clamp(4.4rem, 4.8vw + 1.8vh, 8rem);
+                --route-size: clamp(3.6rem, 3.4vw + 1.6vh, 6.5rem);
+                --badge-size: clamp(2.05rem, 1.9vw + 1.15vh, 3.8rem);
+                --kicker-size: clamp(1.25rem, 1.05vw + 0.5vh, 2.15rem);
+                --body-copy: clamp(1.4rem, 1.15vw + 0.5vh, 2.45rem);
+                --chip-size: clamp(1.18rem, 0.95vw + 0.4vh, 2rem);
+            }
+            .header { flex-wrap: nowrap; }
+            .board-columns {
+                grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+                gap: clamp(16px, 1.6vw, 32px);
+            }
+            .weather-container { max-width: min(46vw, 52rem); }
+            .forecast-desc { -webkit-line-clamp: 6; line-height: 1.42; }
+            .forecast-situation, .forecast-outlook, .forecast-extra {
+                -webkit-line-clamp: 4;
+                line-height: 1.4;
+            }
+            .eta-card {
+                min-height: clamp(130px, 17vh, 260px);
+                flex-direction: row;
+                align-items: center;
+                justify-content: flex-start;
+                gap: clamp(16px, 1.5vw, 28px);
+                overflow: hidden;
+            }
+            .route-info {
+                flex: 1 1 auto;
+                min-width: 0;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.2em;
+            }
+            .dest {
+                white-space: normal;
+                display: -webkit-box;
+                -webkit-line-clamp: 2;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+                font-size: clamp(1.25rem, 1.3vw + 0.4vh, 2.3rem);
+            }
+            .eta-times {
+                width: auto;
+                flex: 0 0 auto;
+                max-width: none;
+                gap: clamp(10px, 0.9vw, 16px);
+            }
+            .badge {
+                flex: 0 0 auto;
+                min-width: 4.8em;
+                white-space: nowrap;
+                padding: 0.4em 0.55em;
+            }
+            .ahead-row { gap: clamp(12px, 1.1vw, 22px); }
+            .ahead-card { justify-content: space-evenly; }
+        }
+
+        /* True 4K CSS viewport or very large board */
+        @media (min-width: 2560px) and (min-height: 1200px) {
+            :root {
+                --clock-hm: clamp(10rem, 10vw + 2.8vh, 18rem);
+                --clock-sec: clamp(2.8rem, 2.6vw + 1.1vh, 5.4rem);
+                --clock-date: clamp(2rem, 1.5vw + 0.55vh, 3.2rem);
+                --temp-size: clamp(5.6rem, 5vw + 1.4vh, 9rem);
+                --route-size: clamp(4.6rem, 3.5vw + 1.3vh, 7.5rem);
+                --badge-size: clamp(2.5rem, 2vw + 1vh, 4.2rem);
+                --kicker-size: clamp(1.5rem, 1.1vw + 0.45vh, 2.45rem);
+                --body-copy: clamp(1.7rem, 1.25vw + 0.45vh, 2.8rem);
+                --chip-size: clamp(1.4rem, 1vw + 0.4vh, 2.25rem);
+            }
+            .board-columns {
+                grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+            }
         }
 
         @media (max-height: 640px) and (min-width: 981px) {
-            .clock-container .time .hm { font-size: clamp(3.4rem, 12vh, 5.2rem); }
+            :root {
+                --clock-hm: clamp(3.4rem, 12vh, 5.2rem);
+                --badge-size: clamp(1.15rem, 3.2vh, 1.55rem);
+            }
             .ahead-weather, .ahead-psr { font-size: 0.92rem; }
         }
 
