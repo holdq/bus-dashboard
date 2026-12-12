@@ -8,12 +8,12 @@
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
-        /* Living-room / cinema TV bootstrap (tv7).
-           Bug: comparing innerWidth to raw screen.width breaks on 4K (DPR=2 → fill=0.5),
-           so tv-mode never engaged and some TVs stayed on the mobile single-column path.
+        /* Living-room / cinema TV bootstrap (tv8).
+           tv7b still left empty column space + clipped 36B / truncated forecast days.
+           tv8 packs clock+weather+forecast+all routes into one viewport (no scroll/clip).
            Normalize screen to CSS px, detect TV UAs, allow ?tv=1, and expose ?tvdebug=1. */
         (function () {
-            var BUILD = '20261212-tv7b';
+            var BUILD = '20261212-tv8';
             window.__BOARD_BUILD__ = BUILD;
             document.documentElement.dataset.build = BUILD;
 
@@ -538,6 +538,8 @@
             height: 100vh;
             min-height: 100vh;
         }
+        /* Default: don't shrink cards below content (phones / short windows).
+           Living-room / tv-mode override with equal-row grid + min-height: 0. */
         body:has(.forecast-panel) .eta-card {
             flex: 1 0 auto;
         }
@@ -837,8 +839,8 @@
             .badge { flex: 0 0 auto; min-width: 5.2em; }
         }
 
-        /* Short laptop windows: tighten a bit (not cinema TVs — html.tv-mode keeps scale) */
-        @media (max-height: 860px) and (min-width: 981px) {
+        /* Short laptop windows: tighten a bit (not cinema TVs — html.tv-mode keeps one-page pack) */
+        @media (max-height: 860px) and (min-width: 981px) and (max-aspect-ratio: 5/4) {
             :root {
                 --clock-hm: clamp(4rem, 11vh, 7rem);
                 --temp-size: clamp(2.5rem, 7vh, 4.2rem);
@@ -849,177 +851,241 @@
             .forecast-desc { -webkit-line-clamp: 3; }
             .forecast-situation, .forecast-outlook, .forecast-extra { -webkit-line-clamp: 2; }
             .eta-card { min-height: clamp(88px, 15vh, 150px); }
-            html.tv-mode .weather-updated { display: block; }
-            html.tv-mode .forecast-desc { -webkit-line-clamp: 4; }
-            html.tv-mode .eta-card { min-height: clamp(96px, 14vh, 180px); }
         }
 
         #tv-debug {
             position: fixed;
-            left: 12px;
-            bottom: 12px;
+            right: 12px;
+            top: 12px;
+            left: auto;
+            bottom: auto;
             z-index: 9999;
-            max-width: min(92vw, 1100px);
-            padding: 10px 14px;
+            max-width: min(70vw, 900px);
+            padding: 8px 12px;
             border-radius: 12px;
             background: rgba(22, 50, 79, 0.92);
             color: #fff8e8;
-            font: 700 14px/1.35 "Segoe UI", sans-serif;
+            font: 700 13px/1.35 "Segoe UI", sans-serif;
             letter-spacing: 0.02em;
             pointer-events: none;
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
         }
 
         /*
-         * Living-room / cinema board — radical 10-foot UI at ~1920 CSS px.
-         * Starts at 800×450 wide landscape so quirky TV viewports never fall into the
-         * phone single-column path (skinny left stack + empty right).
+         * Living-room / cinema board — one-page pack (tv8) at ~1920 CSS px.
+         * Fit clock + weather + 3-day forecast + all 3 routes with full dest/ETA
+         * text in one viewport (no scroll, no clipped cards, no "7..." ellipsis).
          */
         @media (min-width: 800px) and (min-height: 500px) and (min-aspect-ratio: 14/9) {
             :root {
-                --pad-x: clamp(10px, 1.1vw, 22px);
-                --pad-y: clamp(6px, 0.9vh, 14px);
-                --clock-hm: clamp(96px, 20vh, 230px);
-                --clock-sec: clamp(36px, 5.5vh, 72px);
-                --clock-date: clamp(26px, 3.2vh, 44px);
-                --temp-size: clamp(72px, 12vh, 150px);
-                --route-size: clamp(64px, 10vh, 130px);
-                --badge-size: clamp(40px, 6.5vh, 84px);
-                --kicker-size: clamp(22px, 2.8vh, 36px);
-                --body-copy: clamp(26px, 3.5vh, 46px);
-                --chip-size: clamp(22px, 2.8vh, 34px);
+                --pad-x: clamp(6px, 0.8vw, 14px);
+                --pad-y: clamp(3px, 0.55vh, 8px);
+                --clock-hm: clamp(56px, 10.5vh, 120px);
+                --clock-sec: clamp(22px, 3.2vh, 42px);
+                --clock-date: clamp(16px, 2.1vh, 28px);
+                --temp-size: clamp(44px, 7.5vh, 92px);
+                --route-size: clamp(40px, 6.2vh, 78px);
+                --badge-size: clamp(24px, 3.6vh, 44px);
+                --kicker-size: clamp(14px, 1.8vh, 22px);
+                --body-copy: clamp(15px, 2.1vh, 26px);
+                --chip-size: clamp(13px, 1.7vh, 20px);
+            }
+            body, body:has(.forecast-panel) {
+                overflow: hidden;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 100vh;
+                min-height: 100dvh;
+                padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.35);
             }
             .header {
                 display: grid;
                 grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
                 align-items: center;
-                gap: clamp(12px, 1.4vw, 28px);
+                gap: clamp(6px, 0.8vw, 14px);
                 flex-wrap: nowrap;
-                padding: clamp(8px, 1vh, 14px) clamp(12px, 1.2vw, 20px);
+                flex: 0 0 auto;
+                overflow: visible;
+                padding: clamp(4px, 0.6vh, 10px) clamp(8px, 0.9vw, 14px);
+            }
+            .clock-kicker, .weather-kicker { margin-bottom: 0.15em; }
+            .clock-container .date { margin-top: clamp(1px, 0.35vh, 6px); }
+            .minute-track {
+                margin-top: clamp(3px, 0.5vh, 8px);
+                width: min(100%, clamp(200px, 24vw, 400px));
+                height: clamp(6px, 0.7vh, 10px);
             }
             .weather-container {
                 max-width: none;
                 width: 100%;
                 justify-self: end;
+                gap: 0.12rem;
             }
+            .weather-updated { display: none; }
+            .weather-meta, .warning-row { margin-top: 2px; gap: clamp(4px, 0.5vw, 8px); }
             .board-columns {
-                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-                gap: clamp(8px, 1vw, 16px);
-                margin-top: clamp(6px, 0.8vh, 12px);
+                grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+                gap: clamp(6px, 0.7vw, 10px);
+                margin-top: clamp(3px, 0.5vh, 6px);
+                min-height: 0;
+                flex: 1 1 0;
+            }
+            .weather-column {
+                overflow: hidden;
+                min-height: 0;
             }
             .forecast-panel {
-                gap: clamp(4px, 0.7vh, 10px);
-                padding: clamp(10px, 1.2vh, 16px) clamp(12px, 1.1vw, 18px);
+                flex: 1 1 auto;
+                gap: clamp(3px, 0.5vh, 6px);
+                padding: clamp(6px, 0.8vh, 12px) clamp(8px, 0.9vw, 14px);
+                min-height: 0;
             }
-            .forecast-title { font-size: clamp(22px, 2.8vh, 36px); }
-            .forecast-period { font-size: clamp(18px, 2.3vh, 30px); }
-            .forecast-desc { -webkit-line-clamp: 3; line-height: 1.32; }
-            .forecast-situation, .forecast-outlook, .forecast-extra {
+            .forecast-title { font-size: clamp(15px, 2vh, 24px); }
+            .forecast-period { font-size: clamp(12px, 1.6vh, 20px); }
+            .forecast-desc {
                 -webkit-line-clamp: 2;
-                line-height: 1.3;
+                line-height: 1.25;
+                font-size: clamp(13px, 1.8vh, 22px);
+                flex: 0 0 auto;
             }
+            /* Free vertical room for 3 ahead cards + full day text. */
+            .forecast-situation, .forecast-outlook, .forecast-extra { display: none !important; }
             .ahead-row {
-                gap: clamp(8px, 0.9vw, 14px);
+                gap: clamp(5px, 0.6vw, 8px);
                 margin-top: auto;
+                flex: 1 1 auto;
+                min-height: 0;
+                align-content: stretch;
             }
             .ahead-card {
-                justify-content: space-evenly;
-                padding: clamp(10px, 1.3vh, 18px) clamp(10px, 1vw, 14px);
+                justify-content: flex-start;
+                gap: 0.15em;
+                padding: clamp(6px, 0.8vh, 12px) clamp(6px, 0.7vw, 10px);
+                overflow: hidden;
             }
-            .ahead-day { font-size: clamp(18px, 2.4vh, 30px); }
-            .ahead-temp { font-size: clamp(28px, 3.8vh, 48px); }
-            .ahead-weather, .ahead-psr { font-size: clamp(18px, 2.4vh, 30px); }
-            .ahead-day img { width: clamp(36px, 4vh, 56px); height: clamp(36px, 4vh, 56px); }
-            .wx-icon { width: clamp(64px, 8vh, 110px); height: clamp(64px, 8vh, 110px); }
+            .ahead-day { font-size: clamp(13px, 1.7vh, 22px); }
+            .ahead-temp { font-size: clamp(18px, 2.6vh, 34px); margin-top: 0; }
+            .ahead-weather {
+                margin-top: 0;
+                font-size: clamp(12px, 1.65vh, 20px);
+                line-height: 1.22;
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 5;
+                overflow: hidden;
+                flex: 1 1 auto;
+                min-height: 0;
+            }
+            .ahead-psr { display: none; }
+            .ahead-day img { width: clamp(22px, 2.6vh, 36px); height: clamp(22px, 2.6vh, 36px); }
+            .wx-icon { width: clamp(36px, 5vh, 68px); height: clamp(36px, 5vh, 68px); }
             .eta-container {
-                gap: clamp(6px, 0.9vh, 12px);
-                padding: clamp(8px, 1vh, 14px);
+                gap: clamp(3px, 0.5vh, 6px);
+                padding: clamp(5px, 0.7vh, 10px);
+                min-height: 0;
+                overflow: hidden;
             }
-            .stop-title { font-size: clamp(22px, 2.8vh, 36px); }
+            .stop-head { padding: 0 2px; }
+            .stop-title { font-size: clamp(15px, 2vh, 24px); }
+            .eta-list {
+                display: grid;
+                grid-template-rows: repeat(3, minmax(0, 1fr));
+                gap: clamp(5px, 0.7vh, 8px);
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow: hidden;
+            }
             .eta-card {
-                min-height: clamp(110px, 16vh, 220px);
+                flex: unset !important;
+                min-height: 0 !important;
+                height: auto;
                 flex-direction: row;
                 align-items: center;
                 justify-content: flex-start;
-                gap: clamp(10px, 1vw, 16px);
-                overflow: hidden;
+                gap: clamp(6px, 0.7vw, 12px);
+                overflow: visible;
                 min-width: 0;
-                padding: clamp(10px, 1.2vh, 18px) clamp(12px, 1.2vw, 18px) clamp(10px, 1.2vh, 18px) clamp(24px, 1.8vw, 36px);
+                padding: clamp(6px, 0.8vh, 12px) clamp(8px, 0.9vw, 12px) clamp(6px, 0.8vh, 12px) clamp(16px, 1.3vw, 24px);
             }
+            .eta-card::before { width: clamp(7px, 0.5vw, 11px); }
             .route-info {
-                flex: 1 1 42%;
+                flex: 1 1 50%;
                 min-width: 0;
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 0.12em;
+                gap: 0.08em;
+                overflow: visible;
             }
             .dest {
                 white-space: normal;
-                display: -webkit-box;
-                -webkit-line-clamp: 2;
-                -webkit-box-orient: vertical;
-                overflow: hidden;
-                font-size: clamp(24px, 3vh, 40px);
+                display: block;
+                -webkit-line-clamp: unset;
+                overflow: visible;
+                text-overflow: clip;
+                font-size: clamp(15px, 2.1vh, 28px);
+                line-height: 1.18;
             }
             .eta-times {
                 width: auto;
-                flex: 1 1 52%;
+                flex: 0 1 44%;
                 min-width: 0;
                 max-width: none;
-                gap: clamp(6px, 0.7vw, 10px);
+                gap: clamp(5px, 0.5vw, 8px);
             }
             .badge {
                 flex: 1 1 0;
                 min-width: 0;
                 white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                padding: 0.4em 0.45em;
+                overflow: visible;
+                text-overflow: clip;
+                padding: 0.22em 0.3em;
+                font-variant-numeric: tabular-nums;
             }
             .board-foot {
-                margin-top: clamp(4px, 0.7vh, 10px);
-                font-size: clamp(16px, 2vh, 26px);
+                margin-top: clamp(2px, 0.4vh, 6px);
+                font-size: clamp(12px, 1.5vh, 18px);
+                flex: 0 0 auto;
             }
             .bgm-btn {
-                padding: clamp(10px, 1.2vh, 16px) clamp(14px, 1.2vw, 22px);
-                font-size: clamp(18px, 2.3vh, 28px);
-            }
-            .minute-track {
-                width: min(100%, clamp(280px, 32vw, 560px));
-                height: clamp(10px, 1.1vh, 16px);
+                padding: clamp(4px, 0.6vh, 10px) clamp(8px, 0.9vw, 14px);
+                font-size: clamp(12px, 1.6vh, 18px);
             }
         }
 
         /*
-         * html.tv-mode: forced living-room packing (JS / UA / ?tv=1).
-         * Always two columns; sizes in px/vh for couch distance on 72" panels.
+         * html.tv-mode: forced living-room one-page pack (JS / UA / ?tv=1).
+         * Always two columns; 3 equal route rows; full dest + ETA (no ellipsis).
          */
         html.tv-mode {
-            --pad-x: clamp(10px, 1.1vw, 20px);
-            --pad-y: clamp(6px, 0.85vh, 12px);
-            --clock-hm: clamp(100px, 21vh, 240px);
-            --clock-sec: clamp(38px, 5.8vh, 76px);
-            --clock-date: clamp(28px, 3.4vh, 46px);
-            --temp-size: clamp(78px, 13vh, 160px);
-            --route-size: clamp(68px, 10.5vh, 136px);
-            --badge-size: clamp(44px, 7vh, 88px);
-            --kicker-size: clamp(24px, 3vh, 38px);
-            --body-copy: clamp(28px, 3.7vh, 48px);
-            --chip-size: clamp(24px, 3vh, 36px);
+            --pad-x: clamp(6px, 0.8vw, 14px);
+            --pad-y: clamp(3px, 0.55vh, 8px);
+            --clock-hm: clamp(58px, 11vh, 124px);
+            --clock-sec: clamp(22px, 3.3vh, 44px);
+            --clock-date: clamp(16px, 2.2vh, 30px);
+            --temp-size: clamp(46px, 7.8vh, 96px);
+            --route-size: clamp(42px, 6.4vh, 80px);
+            --badge-size: clamp(24px, 3.7vh, 46px);
+            --kicker-size: clamp(14px, 1.9vh, 24px);
+            --body-copy: clamp(15px, 2.2vh, 28px);
+            --chip-size: clamp(13px, 1.8vh, 22px);
         }
         html.tv-mode body,
         html.tv-mode body:has(.forecast-panel) {
-            overflow: hidden;
+            overflow: hidden !important;
             height: 100vh;
+            height: 100dvh;
             min-height: 100vh;
-            padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.55);
+            min-height: 100dvh;
+            padding: var(--pad-y) var(--pad-x) calc(var(--pad-y) * 0.3);
         }
         html.tv-mode .header {
             display: grid !important;
             grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
             flex-wrap: nowrap !important;
             align-items: center;
-            gap: clamp(12px, 1.4vw, 24px);
+            gap: clamp(6px, 0.8vw, 14px);
+            overflow: visible;
+            flex: 0 0 auto;
         }
         html.tv-mode .weather-container {
             align-items: flex-end !important;
@@ -1030,113 +1096,135 @@
         html.tv-mode .weather-now,
         html.tv-mode .weather-meta,
         html.tv-mode .warning-row { justify-content: flex-end !important; }
+        html.tv-mode .weather-updated { display: none !important; }
         html.tv-mode .board-columns {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-            flex: 1 1 auto !important;
-            gap: clamp(8px, 1vw, 14px);
-            margin-top: clamp(6px, 0.8vh, 10px);
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important;
+            flex: 1 1 0 !important;
+            gap: clamp(6px, 0.7vw, 10px);
+            margin-top: clamp(3px, 0.5vh, 6px);
+            min-height: 0 !important;
         }
         html.tv-mode .weather-column {
             order: 0 !important;
             overflow: hidden;
+            min-height: 0;
         }
         html.tv-mode .eta-container {
             order: 0 !important;
             min-height: 0;
+            overflow: hidden;
+            gap: clamp(4px, 0.6vh, 8px);
+            padding: clamp(6px, 0.8vh, 12px);
         }
-        html.tv-mode .forecast-panel { overflow: hidden; }
-        html.tv-mode .forecast-desc,
-        html.tv-mode .forecast-situation,
-        html.tv-mode .forecast-outlook,
-        html.tv-mode .forecast-extra {
+        html.tv-mode .forecast-panel { overflow: hidden; min-height: 0; }
+        html.tv-mode .forecast-desc {
             display: -webkit-box !important;
             -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
             overflow: hidden;
         }
-        html.tv-mode .forecast-desc { -webkit-line-clamp: 3; }
         html.tv-mode .forecast-situation,
         html.tv-mode .forecast-outlook,
-        html.tv-mode .forecast-extra { -webkit-line-clamp: 2; }
+        html.tv-mode .forecast-extra { display: none !important; }
         html.tv-mode .ahead-row {
             grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
             flex: 1 1 auto;
             margin-top: auto;
+            min-height: 0;
         }
-        html.tv-mode .eta-list { flex: 1 1 auto; min-height: 0; }
+        html.tv-mode .ahead-psr { display: none !important; }
+        html.tv-mode .ahead-weather {
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
+            overflow: hidden;
+            font-size: clamp(12px, 1.65vh, 20px);
+            line-height: 1.22;
+        }
+        html.tv-mode .board-foot {
+            margin-top: clamp(2px, 0.4vh, 6px);
+            font-size: clamp(12px, 1.5vh, 18px);
+        }
+        html.tv-mode .eta-list {
+            display: grid !important;
+            grid-template-rows: repeat(3, minmax(0, 1fr));
+            gap: clamp(6px, 0.8vh, 10px);
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
         html.tv-mode .eta-card {
-            flex: 1 1 0 !important;
-            min-height: clamp(112px, 16.5vh, 230px);
+            flex: unset !important;
+            min-height: 0 !important;
             flex-direction: row;
             align-items: center;
             justify-content: flex-start;
-            gap: clamp(10px, 1vw, 16px);
+            gap: clamp(8px, 0.8vw, 14px);
             min-width: 0;
-            padding-left: clamp(24px, 1.8vw, 36px);
+            overflow: visible;
+            padding-left: clamp(20px, 1.5vw, 28px);
         }
-        html.tv-mode .eta-card::before { width: clamp(10px, 0.7vw, 16px); }
+        html.tv-mode .eta-card::before { width: clamp(8px, 0.55vw, 12px); }
         html.tv-mode .route-info {
-            flex: 1 1 42%;
+            flex: 1 1 48%;
             min-width: 0;
             flex-direction: column;
             align-items: flex-start;
+            overflow: visible;
         }
         html.tv-mode .dest {
-            white-space: normal;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            font-size: clamp(26px, 3.2vh, 42px);
+            white-space: normal !important;
+            display: block !important;
+            -webkit-line-clamp: unset !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            font-size: clamp(18px, 2.5vh, 34px);
+            line-height: 1.2;
         }
         html.tv-mode .eta-times {
             width: auto;
-            flex: 1 1 52%;
+            flex: 0 1 46%;
             min-width: 0;
-            gap: clamp(6px, 0.7vw, 10px);
+            gap: clamp(6px, 0.6vw, 10px);
         }
         html.tv-mode .badge {
             flex: 1 1 0;
             min-width: 0;
             white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            padding: 0.28em 0.35em;
         }
         html.tv-mode .bgm-btn {
-            padding: clamp(10px, 1.2vh, 16px) clamp(14px, 1.2vw, 22px);
-            font-size: clamp(18px, 2.4vh, 28px);
+            padding: clamp(6px, 0.8vh, 12px) clamp(10px, 1vw, 16px);
+            font-size: clamp(14px, 1.9vh, 22px);
         }
 
         @media (max-height: 780px) and (min-aspect-ratio: 14/9) {
             :root {
-                --clock-hm: clamp(72px, 16vh, 150px);
-                --temp-size: clamp(56px, 10vh, 100px);
-                --route-size: clamp(48px, 8vh, 88px);
-                --badge-size: clamp(32px, 5.2vh, 56px);
-                --body-copy: clamp(20px, 2.8vh, 32px);
+                --clock-hm: clamp(56px, 12vh, 110px);
+                --temp-size: clamp(44px, 8vh, 84px);
+                --route-size: clamp(40px, 6.5vh, 72px);
+                --badge-size: clamp(24px, 3.8vh, 42px);
+                --body-copy: clamp(15px, 2.2vh, 24px);
             }
-            .forecast-situation, .forecast-outlook, .forecast-extra { display: none !important; }
             .forecast-desc { -webkit-line-clamp: 2; }
-            .ahead-psr { display: none; }
-            .weather-updated { display: none; }
-            .eta-card { min-height: clamp(88px, 14vh, 140px); }
+            .ahead-weather { -webkit-line-clamp: 3; font-size: clamp(12px, 1.7vh, 18px); }
+            .dest { font-size: clamp(15px, 2.1vh, 24px); }
         }
 
         @media (max-height: 780px) {
             html.tv-mode {
-                --clock-hm: clamp(72px, 16vh, 150px);
-                --temp-size: clamp(56px, 10vh, 100px);
-                --route-size: clamp(48px, 8vh, 88px);
-                --badge-size: clamp(32px, 5.2vh, 56px);
-                --body-copy: clamp(20px, 2.8vh, 32px);
+                --clock-hm: clamp(56px, 12vh, 110px);
+                --temp-size: clamp(44px, 8vh, 84px);
+                --route-size: clamp(40px, 6.5vh, 72px);
+                --badge-size: clamp(24px, 3.8vh, 42px);
+                --body-copy: clamp(15px, 2.2vh, 24px);
             }
-            html.tv-mode .forecast-situation,
-            html.tv-mode .forecast-outlook,
-            html.tv-mode .forecast-extra { display: none !important; }
             html.tv-mode .forecast-desc { -webkit-line-clamp: 2; }
-            html.tv-mode .ahead-psr { display: none; }
-            html.tv-mode .ahead-card { padding: 8px 10px; }
-            html.tv-mode .eta-card { min-height: clamp(88px, 14vh, 140px); }
-            html.tv-mode .weather-updated { display: none; }
+            html.tv-mode .ahead-weather { -webkit-line-clamp: 3; }
+            html.tv-mode .ahead-card { padding: 6px 8px; }
+            html.tv-mode .dest { font-size: clamp(15px, 2.1vh, 24px); }
         }
 
         @media (max-height: 640px) and (min-width: 981px) and (max-aspect-ratio: 5/4) {
@@ -1232,7 +1320,7 @@
         const DIRECTION = 'O'; // 'O' 代表去程 (Outbound)，'I' 代表回程 (Inbound)
         const HKO_WEATHER = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php';
         const HKO_ICON = 'https://www.hko.gov.hk/images/HKOWxIconOutline/pic';
-        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv7b';
+        const BOARD_BUILD = window.__BOARD_BUILD__ || '20261212-tv8';
 
         (function showBoardBuild() {
             const el = document.getElementById('board-build');
@@ -1617,13 +1705,14 @@
                     const sortedTimes = info.times.sort((a, b) => a - b).slice(0, 2);
                     const arriving = sortedTimes.length > 0 && sortedTimes[0] <= 0;
 
+                    // Short labels ("7分") so large TV badges don't ellipsis to "7...".
                     let timeBadges = sortedTimes.map(m => {
-                        if (m <= 0) return `<span class="badge now">即將到站</span>`;
-                        return `<span class="badge">${m} 分鐘</span>`;
+                        if (m <= 0) return `<span class="badge now">到站</span>`;
+                        return `<span class="badge">${m}分</span>`;
                     }).join('');
 
                     if (sortedTimes.length === 0) {
-                        timeBadges = `<span class="badge empty">暫無班次</span>`;
+                        timeBadges = `<span class="badge empty">暫無</span>`;
                     }
 
                     const card = `
